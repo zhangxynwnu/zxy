@@ -13,6 +13,56 @@ This document provides comprehensive guidance for AI assistants working on the *
 - **姓名：** 燕子
 - **身份：** 大学老师
 
+## 工作分区
+
+燕子的主要工作分为以下四个部分：
+
+---
+
+### 一、论文
+
+> 与学术论文相关的所有工作，包括撰写、修改、投稿、审稿等。
+
+- 论文写作与修改
+- 文献调研与整理
+- 期刊/会议投稿
+- 同行评审
+
+---
+
+### 二、课题
+
+> 与科研课题、项目申报及研究任务相关的工作。
+
+- 课题申报与立项
+- 项目进度管理
+- 研究数据整理与分析
+- 结题报告撰写
+
+---
+
+### 三、教学
+
+> 与日常教学相关的所有工作，包括备课、上课、考核等。
+
+- 课程备课与课件制作
+- 课堂教学
+- 作业布置与批改
+- 期末考试与成绩管理
+
+---
+
+### 四、其他
+
+> 除以上三类之外的其他工作事项。
+
+- 行政事务
+- 会议与培训
+- 学生指导与答疑
+- 临时性任务
+
+---
+
 This is a freshly initialized repository ready for development. As the codebase grows, this document should be updated to reflect the actual structure, patterns, and conventions.
 
 ---
