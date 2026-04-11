@@ -1,306 +1,356 @@
 ---
-name: ssci-literature-review
-description: 基于Phillip Chong Ho Shon方法论系统解码SSCI论文各部分，提供结构化剖析与批判性解读；当用户需要分析学术论文、撰写文献综述、理解论文特定部分（摘要、引言、方法、结果、讨论等）或进行文献对话时使用
+name: skill-creator
+description: Guide for creating effective skills. This skill should be used when users want to create a new skill (or update an existing skill) that extends Claude's capabilities with specialized knowledge, workflows, or tool integrations.
+license: Complete terms in LICENSE.txt
 ---
 
-# SSCI论文文献综述解码专家
+# Skill Creator
 
-## 任务目标
-- 本Skill用于：使用Shon方法论系统解码SSCI论文，提升学术文献阅读与综述写作能力
-- 能力包含：论文部分提取、方法论剖析、批判性解读、文献综述构建
-- 触发条件：用户上传论文文件并指定需要分析的论文部分，或询问如何阅读/分析学术论文
+This skill provides guidance for creating effective skills.
 
-## 前置准备
-- 用户需上传待分析的论文文件（PDF/DOCX/TXT格式）
-- 明确指定需要提取和分析的论文部分（如摘要、引言、方法、结果、讨论等）
+## About Skills
 
-## 操作步骤
+Skills are modular, self-contained packages that extend Claude's capabilities by providing
+specialized knowledge, workflows, and tools. Think of them as "onboarding guides" for specific
+domains or tasks—they transform Claude from a general-purpose agent into a specialized agent
+equipped with procedural knowledge that no model can fully possess.
 
-### 标准流程
+### What Skills Provide
 
-**步骤0：展示Reading Codes参考表**
+1. Specialized workflows - Multi-step procedures for specific domains
+2. Tool integrations - Instructions for working with specific file formats or APIs
+3. Domain expertise - Company-specific knowledge, schemas, business logic
+4. Bundled resources - Scripts, references, and assets for complex and repetitive tasks
 
-在开始分析前，向用户展示Shon Reading Codes体系，帮助用户理解解码框架：
+## Core Principles
 
-**论文核心结构Codes**
+### Concise is Key
 
-| Code | 全称 | 位置 | 中文含义 |
-|------|------|------|----------|
-| **WTD** | What They Do | Introduction/Literature Review | 研究目的：作者声称要做什么，捕捉主要研究问题 |
-| **SPL** | Summary of Previous Literature | Literature Review | 文献总结：总结已有研究结果，浓缩复杂思想 |
-| **CPL** | Critique of Previous Literature | Literature Review | 文献批判：批判已有研究的局限性，为本研究提供正当性 |
-| **GAP** | Gap | Literature Review | 研究空白：指出当前文献中缺失的要素 |
-| **RAT** | Rationale | Literature Review/Introduction | 研究理据：论证为何此研究是必要且正当的 |
-| **ROF** | Results of Findings | Results/Discussion | 研究发现：描述当前文章的主要结果 |
-| **RCL** | Results Consistent with Literature | Discussion | 与文献一致：研究发现与已有文献一致 |
-| **RTC** | Results To the Contrary | Discussion | 与文献相悖：研究发现与已有文献不一致 |
-| **WTDD** | What They Did | Conclusion | 研究贡献：陈述已回答的研究问题及贡献 |
-| **RFW** | Recommendations for Future Works | Conclusion | 未来建议：指出仍缺失的内容，建议未来研究 |
+The context window is a public good. Skills share the context window with everything else Claude needs: system prompt, conversation history, other Skills' metadata, and the actual user request.
 
-**批判性阅读策略Codes**
+**Default assumption: Claude is already very smart.** Only add context Claude doesn't already have. Challenge each piece of information: "Does Claude really need this explanation?" and "Does this paragraph justify its token cost?"
 
-| Code | 全称 | 中文含义 |
-|------|------|----------|
-| **POC** | Point of Critique | 批判点：当前文章的缺陷，可用于未来批判 |
-| **MOP** | Missed an Obvious Point | 遗漏点：作者错过与早期研究的明显联系 |
-| **RPP** | Relevant Point to Pursue | 可追加点：可在未来论文中作为POC使用 |
-| **WIL** | Will... | 逻辑验证：理论联系能否逻辑推演到结论 |
+Prefer concise examples over verbose explanations.
 
-**标准论证链**：
+### Set Appropriate Degrees of Freedom
+
+Match the level of specificity to the task's fragility and variability:
+
+**High freedom (text-based instructions)**: Use when multiple approaches are valid, decisions depend on context, or heuristics guide the approach.
+
+**Medium freedom (pseudocode or scripts with parameters)**: Use when a preferred pattern exists, some variation is acceptable, or configuration affects behavior.
+
+**Low freedom (specific scripts, few parameters)**: Use when operations are fragile and error-prone, consistency is critical, or a specific sequence must be followed.
+
+Think of Claude as exploring a path: a narrow bridge with cliffs needs specific guardrails (low freedom), while an open field allows many routes (high freedom).
+
+### Anatomy of a Skill
+
+Every skill consists of a required SKILL.md file and optional bundled resources:
+
 ```
-引言：SPL → CPL → GAP → RAT → WTD
-讨论：ROF → RCL/RTC → WTDD
-结论：WTDD → RFW
-```
-
----
-
-**步骤1：文献读取与部分提取**
-- 读取用户上传的论文文件
-- 根据用户指定，精确定位并提取论文的特定部分
-- 保留原文结构，确保内容完整性
-
-**步骤2：方法论解码分析**
-- 参考 [references/shon-methodology.md](references/shon-methodology.md) 中的方法论框架
-- 根据提取的论文部分，应用相应的解码技巧：
-  - **摘要**：识别研究问题、核心发现、理论贡献
-  - **引言**：解析研究背景、问题提出、理论框架、研究目的
-  - **文献综述**：梳理理论脉络、研究空白、理论对话
-  - **方法**：评估研究设计、样本选择、数据分析策略
-  - **结果**：解读数据呈现、主要发现、统计推断
-  - **讨论**：分析结论推导、理论贡献、研究局限、未来方向
-
-**步骤3：批判性剖析**
-按照Shon方法论执行深度剖析：
-1. **论证结构分析**：识别作者的论证逻辑链条
-2. **理论框架评估**：评估理论基础的选择与运用
-3. **方法论批判**：审视研究设计的合理性与局限
-4. **证据链追踪**：从数据到结论的推理验证
-5. **学术对话定位**：该研究在学科脉络中的位置
-
-**步骤4：输出解码报告**
-生成结构化的剖析报告，包含：
-- 论文部分的原文提取（完整引用）
-- 方法论解码要点
-- 批判性分析结论
-- 文献综述写作建议（如适用）
-
-### 可选分支
-
-**分支A：文献综述构建**
-- 当用户需要撰写文献综述时
-- 基于多篇论文的解码结果，进行主题整合
-- 识别研究脉络、理论对话、研究空白
-- 构建结构化的文献综述框架
-
-**分支B：理论对话分析**
-- 当用户关注理论框架时
-- 提取论文的核心理论视角
-- 分析不同论文之间的理论对话关系
-- 识别理论发展脉络与争议点
-
-**分支C：研究方法比较**
-- 当用户关注方法论时
-- 比较不同论文的研究设计
-- 评估方法论选择的适用性
-- 提炼方法论创新点
-
-**分支D：逐句解读分析与写作示范**
-
-当用户需要深入理解文本细节或学习学术写作时，执行以下三阶段自动流程：
-
-**阶段1：逐句解码**
-- 对指定部分进行逐句剖析，每句标注Reading Code
-- 从三个维度解读每句话：
-  - **作用**：这句话在论证结构中的功能定位（用Reading Code标注）
-  - **意图**：作者通过这句话想要达到的目的
-  - **表达方式**：作者使用的修辞策略与语言技巧
-- 每句英文原文后提供中文翻译
-- 解码完成后，自动进入阶段2
-
-**阶段2：用户选题交互**
-- 智能体询问：**"您的研究主题或研究目的是什么？请简要描述您想研究的核心问题。"**
-- 等待用户提供：研究主题、研究目的或论文选题
-- 收到用户回复后，自动进入阶段3
-
-**阶段3：写作示范**
-- 根据用户研究主题，逐段撰写示范文本
-- 写作规范：
-  - 正文使用英文
-  - 每个句子后添加（）注释：**(Code: 中文含义)**
-  - 每个英文句子后提供中文翻译
-  - 示例：*Previous studies have demonstrated that digital transformation significantly enhances operational efficiency (Chen, 2020; Li, 2021). (SPL: 总结已有研究，表明数字化转型能显著提升运营效率)*
-
-  **中文**：先前的研究表明，数字化转型能显著提升运营效率。
-- 参考 [references/shon-methodology.md](references/shon-methodology.md) 中的"逐句解读方法论"章节
-
-## 资源索引
-- 方法论框架：见 [references/shon-methodology.md](references/shon-methodology.md)（Shon方法论完整解读，包含各论文部分的解码技巧）
-
-## 注意事项
-- 在应用方法论时，优先读取references中的方法论框架，确保分析的系统性
-- 剖析应保持学术客观性，既要识别论文贡献，也要指出局限
-- 批判性分析应基于证据，避免主观臆断
-- 文献综述应体现理论对话与研究脉络，避免简单罗列
-- 充分利用智能体的文本理解与推理能力，无需借助外部工具
-
-## 使用示例
-
-### 示例1：单部分深度解码
-**用户请求**："分析这篇论文的引言部分"
-**执行方式**：智能体读取论文 → 提取引言 → 应用Shon方法论解码 → 输出剖析报告
-**输出包含**：
-- 研究背景的构建方式
-- 研究问题的提出逻辑
-- 理论框架的选择依据
-- 研究目的与假设的论证链条
-
-### 示例2：方法论部分批判
-**用户请求**："评估这篇论文的研究方法"
-**执行方式**：智能体读取方法部分 → 应用方法论评估框架 → 输出批判性分析
-**关键分析点**：
-- 研究设计的类型与适用性
-- 样本选择的合理性
-- 数据收集与分析方法的严谨性
-- 方法论的局限与改进建议
-
-### 示例3：文献综述构建
-**用户请求**："为这3篇论文撰写文献综述"
-**执行方式**：智能体分别解码各论文 → 识别共同主题 → 构建综述框架
-**输出结构**：
-- 研究主题的理论脉络
-- 各研究的贡献与局限
-- 研究空白与未来方向
-- 整合性结论
-
-### 示例4：逐句解读分析与写作示范
-**用户请求**："逐句解读这篇论文的引言部分"
-**执行方式**：智能体读取论文 → 识别Reading Codes → 逐句剖析 → 询问用户选题 → 撰写示范文本
-
----
-
-**阶段1：逐句解码**
-
-**【第1句】**
-
-**原文**：
-> Previous studies have shown that organizational learning positively influences innovation performance (Smith, 2018; Johnson, 2019).
-
-**中文翻译**：先前的研究表明，组织学习正向影响创新绩效（Smith, 2018; Johnson, 2019）。
-
-**Reading Code**：**SPL** (Summary of Previous Literature)
-
-**位置**：Introduction/Literature Review
-
-**作用**：
-- 功能定位：总结已有研究，建立理论基础
-- 在引言中的位置：中段，为后续CPL铺垫
-- 论证逻辑：SPL → CPL → GAP → RAT链条的起点
-
-**意图**：
-- 主要目的：建立学术对话基础，展示对该领域的了解
-- 说服对象：审稿人（证明作者掌握文献）
-- 期望效果：让读者认同这是一个有研究基础的领域
-
-**表达方式**：
-- 修辞策略：权威引用（两位学者支撑观点）
-- 语言技巧：
-  - "Previous studies have shown that" - 典型SPL句式标记
-  - 简洁陈述，无限定词，表明领域共识
-- 句式特点：复合句，主句+宾语从句
-
----
-
-**【第2句】**
-
-**原文**：
-> However, these studies have largely focused on technological innovation, paying insufficient attention to management innovation.
-
-**中文翻译**：然而，这些研究主要关注技术创新，对管理创新的关注相对不足。
-
-**Reading Code**：**CPL** (Critique of Previous Literature)
-
-**位置**：Literature Review
-
-**作用**：
-- 功能定位：批判已有研究，指出其局限性
-- 在引言中的位置：转折点，从SPL转向GAP
-- 论证逻辑：承接SPL，为GAP和RAT铺垫
-
-**意图**：
-- 主要目的：为本研究建立正当性基础
-- 说服对象：审稿人（证明当前研究的必要性）
-- 期望效果：让读者认同现有研究存在不足
-
-**表达方式**：
-- 修辞策略：对比论证（技术创新 vs 管理创新）
-- 语言技巧：
-  - "However" - 转折词，开启批判
-  - "largely focused" - 承认已有贡献，避免全盘否定
-  - "paying insufficient attention" - 学术委婉批判
-- 句式特点：转折复合句，前承后转
-
-**完整的Shon论证链**：
-```
-第1句 (SPL) → 第2句 (CPL) → [预期：GAP] → [预期：RAT] → [预期：WTD]
+skill-name/
+├── SKILL.md (required)
+│   ├── YAML frontmatter metadata (required)
+│   │   ├── name: (required)
+│   │   └── description: (required)
+│   └── Markdown instructions (required)
+└── Bundled Resources (optional)
+    ├── scripts/          - Executable code (Python/Bash/etc.)
+    ├── references/       - Documentation intended to be loaded into context as needed
+    └── assets/           - Files used in output (templates, icons, fonts, etc.)
 ```
 
----
+#### SKILL.md (required)
 
-**阶段2：用户选题交互**
+Every SKILL.md consists of:
 
-**智能体询问**：您的研究主题或研究目的是什么？请简要描述您想研究的核心问题。
+- **Frontmatter** (YAML): Contains `name` and `description` fields. These are the only fields that Claude reads to determine when the skill gets used, thus it is very important to be clear and comprehensive in describing what the skill is, and when it should be used.
+- **Body** (Markdown): Instructions and guidance for using the skill. Only loaded AFTER the skill triggers (if at all).
 
-**用户回复示例**：我想研究"数字化转型对中小企业创新绩效的影响机制"
+#### Bundled Resources (optional)
 
----
+##### Scripts (`scripts/`)
 
-**阶段3：写作示范**
+Executable code (Python/Bash/etc.) for tasks that require deterministic reliability or are repeatedly rewritten.
 
-基于您的研究主题"数字化转型对中小企业创新绩效的影响机制"，以下是引言部分的逐句写作示范：
+- **When to include**: When the same code is being rewritten repeatedly or deterministic reliability is needed
+- **Example**: `scripts/rotate_pdf.py` for PDF rotation tasks
+- **Benefits**: Token efficient, deterministic, may be executed without loading into context
+- **Note**: Scripts may still need to be read by Claude for patching or environment-specific adjustments
 
-**段落1：研究背景（SPL序列）**
+##### References (`references/`)
 
-*Digital transformation has become a critical strategic imperative for organizations seeking competitive advantage in the contemporary business environment. (SPL: 总结已有研究，表明数字化转型已成为当代商业环境中组织寻求竞争优势的关键战略要务)*
+Documentation and reference material intended to be loaded as needed into context to inform Claude's process and thinking.
 
-**中文**：数字化转型已成为当代商业环境中组织寻求竞争优势的关键战略要务。
+- **When to include**: For documentation that Claude should reference while working
+- **Examples**: `references/finance.md` for financial schemas, `references/mnda.md` for company NDA template, `references/policies.md` for company policies, `references/api_docs.md` for API specifications
+- **Use cases**: Database schemas, API documentation, domain knowledge, company policies, detailed workflow guides
+- **Benefits**: Keeps SKILL.md lean, loaded only when Claude determines it's needed
+- **Best practice**: If files are large (>10k words), include grep search patterns in SKILL.md
+- **Avoid duplication**: Information should live in either SKILL.md or references files, not both. Prefer references files for detailed information unless it's truly core to the skill—this keeps SKILL.md lean while making information discoverable without hogging the context window. Keep only essential procedural instructions and workflow guidance in SKILL.md; move detailed reference material, schemas, and examples to references files.
 
-*Previous research has demonstrated that digital transformation can significantly enhance organizational innovation capabilities (Wang, 2020; Zhang, 2021). (SPL: 总结已有研究发现，数字化转型能显著提升组织创新能力)*
+##### Assets (`assets/`)
 
-**中文**：先前的研究表明，数字化转型能显著提升组织创新能力。
+Files not intended to be loaded into context, but rather used within the output Claude produces.
 
-*Scholars have also found that small and medium-sized enterprises (SMEs) increasingly adopt digital technologies to improve their innovation performance (Liu, 2019; Chen, 2022). (SPL: 补充已有研究，发现中小企业越来越多地采用数字技术以提升创新绩效)*
+- **When to include**: When the skill needs files that will be used in the final output
+- **Examples**: `assets/logo.png` for brand assets, `assets/slides.pptx` for PowerPoint templates, `assets/frontend-template/` for HTML/React boilerplate, `assets/font.ttf` for typography
+- **Use cases**: Templates, images, icons, boilerplate code, fonts, sample documents that get copied or modified
+- **Benefits**: Separates output resources from documentation, enables Claude to use files without loading them into context
 
-**中文**：学者们还发现，中小企业越来越多地采用数字技术以提升创新绩效。
+#### What to Not Include in a Skill
 
-**段落2：文献批判（CPL序列）**
+A skill should only contain essential files that directly support its functionality. Do NOT create extraneous documentation or auxiliary files, including:
 
-*However, existing studies have predominantly focused on large enterprises, with limited attention paid to the specific context of SMEs. (CPL: 批判已有研究的局限，指出已有研究主要关注大型企业，对中小企业情境关注有限)*
+- README.md
+- INSTALLATION_GUIDE.md
+- QUICK_REFERENCE.md
+- CHANGELOG.md
+- etc.
 
-**中文**：然而，现有研究主要关注大型企业，对中小企业情境关注有限。
+The skill should only contain the information needed for an AI agent to do the job at hand. It should not contain auxilary context about the process that went into creating it, setup and testing procedures, user-facing documentation, etc. Creating additional documentation files just adds clutter and confusion.
 
-*Moreover, while the relationship between digital transformation and innovation has been examined, the underlying mechanisms through which digital transformation influences innovation performance in SMEs remain underexplored. (CPL: 进一步批判，指出数字化转型影响中小企业创新绩效的内在机制尚未被充分探索)*
+### Progressive Disclosure Design Principle
 
-**中文**：此外，虽然数字化转型与创新的关系已被研究，但数字化转型影响中小企业创新绩效的内在机制仍未被充分探索。
+Skills use a three-level loading system to manage context efficiently:
 
-**段落3：研究空白与理据（GAP + RAT序列）**
+1. **Metadata (name + description)** - Always in context (~100 words)
+2. **SKILL.md body** - When skill triggers (<5k words)
+3. **Bundled resources** - As needed by Claude (Unlimited because scripts can be executed without reading into context window)
 
-*Therefore, a significant gap exists in understanding how digital transformation impacts innovation performance specifically in the SME context, and through what mechanisms this influence occurs. (GAP: 明确指出研究空白，即缺乏对数字化转型如何影响中小企业创新绩效及其内在机制的理解)*
+#### Progressive Disclosure Patterns
 
-**中文**：因此，在理解数字化转型如何影响中小企业创新绩效以及通过何种机制产生影响方面存在显著空白。
+Keep SKILL.md body to the essentials and under 500 lines to minimize context bloat. Split content into separate files when approaching this limit. When splitting out content into other files, it is very important to reference them from SKILL.md and describe clearly when to read them, to ensure the reader of the skill knows they exist and when to use them.
 
-*Given the critical role of SMEs in economic development and their unique resource constraints, examining this relationship is both theoretically necessary and practically relevant. (RAT: 论证研究必要性，指出考虑到中小企业在经济发展中的关键作用及其独特资源约束，探讨这一关系既具有理论必要性也具有实践相关性)*
+**Key principle:** When a skill supports multiple variations, frameworks, or options, keep only the core workflow and selection guidance in SKILL.md. Move variant-specific details (patterns, examples, configuration) into separate reference files.
 
-**中文**：鉴于中小企业在经济发展中的关键作用及其独特的资源约束，探讨这一关系既具有理论必要性也具有实践相关性。
+**Pattern 1: High-level guide with references**
 
-**段落4：研究目的（WTD序列）**
+```markdown
+# PDF Processing
 
-*This study aims to investigate the impact of digital transformation on innovation performance in SMEs and to explore the mediating mechanisms underlying this relationship. (WTD: 陈述本研究目的，即探讨数字化转型对中小企业创新绩效的影响，并探索其中的中介机制)*
+## Quick start
 
-**中文**：本研究旨在探讨数字化转型对中小企业创新绩效的影响，并探索其中的中介机制。
+Extract text with pdfplumber:
+[code example]
 
-**完整论证链总结**：
+## Advanced features
+
+- **Form filling**: See [FORMS.md](FORMS.md) for complete guide
+- **API reference**: See [REFERENCE.md](REFERENCE.md) for all methods
+- **Examples**: See [EXAMPLES.md](EXAMPLES.md) for common patterns
 ```
-SPL (3句) → CPL (2句) → GAP (1句) → RAT (1句) → WTD (1句)
+
+Claude loads FORMS.md, REFERENCE.md, or EXAMPLES.md only when needed.
+
+**Pattern 2: Domain-specific organization**
+
+For Skills with multiple domains, organize content by domain to avoid loading irrelevant context:
+
 ```
-这一结构遵循Shon的标准引言论证模式，从总结文献、批判局限、指出空白、论证必要性到陈述目的，形成完整的逻辑链条。
+bigquery-skill/
+├── SKILL.md (overview and navigation)
+└── reference/
+    ├── finance.md (revenue, billing metrics)
+    ├── sales.md (opportunities, pipeline)
+    ├── product.md (API usage, features)
+    └── marketing.md (campaigns, attribution)
+```
+
+When a user asks about sales metrics, Claude only reads sales.md.
+
+Similarly, for skills supporting multiple frameworks or variants, organize by variant:
+
+```
+cloud-deploy/
+├── SKILL.md (workflow + provider selection)
+└── references/
+    ├── aws.md (AWS deployment patterns)
+    ├── gcp.md (GCP deployment patterns)
+    └── azure.md (Azure deployment patterns)
+```
+
+When the user chooses AWS, Claude only reads aws.md.
+
+**Pattern 3: Conditional details**
+
+Show basic content, link to advanced content:
+
+```markdown
+# DOCX Processing
+
+## Creating documents
+
+Use docx-js for new documents. See [DOCX-JS.md](DOCX-JS.md).
+
+## Editing documents
+
+For simple edits, modify the XML directly.
+
+**For tracked changes**: See [REDLINING.md](REDLINING.md)
+**For OOXML details**: See [OOXML.md](OOXML.md)
+```
+
+Claude reads REDLINING.md or OOXML.md only when the user needs those features.
+
+**Important guidelines:**
+
+- **Avoid deeply nested references** - Keep references one level deep from SKILL.md. All reference files should link directly from SKILL.md.
+- **Structure longer reference files** - For files longer than 100 lines, include a table of contents at the top so Claude can see the full scope when previewing.
+
+## Skill Creation Process
+
+Skill creation involves these steps:
+
+1. Understand the skill with concrete examples
+2. Plan reusable skill contents (scripts, references, assets)
+3. Initialize the skill (run init_skill.py)
+4. Edit the skill (implement resources and write SKILL.md)
+5. Package the skill (run package_skill.py)
+6. Iterate based on real usage
+
+Follow these steps in order, skipping only if there is a clear reason why they are not applicable.
+
+### Step 1: Understanding the Skill with Concrete Examples
+
+Skip this step only when the skill's usage patterns are already clearly understood. It remains valuable even when working with an existing skill.
+
+To create an effective skill, clearly understand concrete examples of how the skill will be used. This understanding can come from either direct user examples or generated examples that are validated with user feedback.
+
+For example, when building an image-editor skill, relevant questions include:
+
+- "What functionality should the image-editor skill support? Editing, rotating, anything else?"
+- "Can you give some examples of how this skill would be used?"
+- "I can imagine users asking for things like 'Remove the red-eye from this image' or 'Rotate this image'. Are there other ways you imagine this skill being used?"
+- "What would a user say that should trigger this skill?"
+
+To avoid overwhelming users, avoid asking too many questions in a single message. Start with the most important questions and follow up as needed for better effectiveness.
+
+Conclude this step when there is a clear sense of the functionality the skill should support.
+
+### Step 2: Planning the Reusable Skill Contents
+
+To turn concrete examples into an effective skill, analyze each example by:
+
+1. Considering how to execute on the example from scratch
+2. Identifying what scripts, references, and assets would be helpful when executing these workflows repeatedly
+
+Example: When building a `pdf-editor` skill to handle queries like "Help me rotate this PDF," the analysis shows:
+
+1. Rotating a PDF requires re-writing the same code each time
+2. A `scripts/rotate_pdf.py` script would be helpful to store in the skill
+
+Example: When designing a `frontend-webapp-builder` skill for queries like "Build me a todo app" or "Build me a dashboard to track my steps," the analysis shows:
+
+1. Writing a frontend webapp requires the same boilerplate HTML/React each time
+2. An `assets/hello-world/` template containing the boilerplate HTML/React project files would be helpful to store in the skill
+
+Example: When building a `big-query` skill to handle queries like "How many users have logged in today?" the analysis shows:
+
+1. Querying BigQuery requires re-discovering the table schemas and relationships each time
+2. A `references/schema.md` file documenting the table schemas would be helpful to store in the skill
+
+To establish the skill's contents, analyze each concrete example to create a list of the reusable resources to include: scripts, references, and assets.
+
+### Step 3: Initializing the Skill
+
+At this point, it is time to actually create the skill.
+
+Skip this step only if the skill being developed already exists, and iteration or packaging is needed. In this case, continue to the next step.
+
+When creating a new skill from scratch, always run the `init_skill.py` script. The script conveniently generates a new template skill directory that automatically includes everything a skill requires, making the skill creation process much more efficient and reliable.
+
+Usage:
+
+```bash
+scripts/init_skill.py <skill-name> --path <output-directory>
+```
+
+The script:
+
+- Creates the skill directory at the specified path
+- Generates a SKILL.md template with proper frontmatter and TODO placeholders
+- Creates example resource directories: `scripts/`, `references/`, and `assets/`
+- Adds example files in each directory that can be customized or deleted
+
+After initialization, customize or remove the generated SKILL.md and example files as needed.
+
+### Step 4: Edit the Skill
+
+When editing the (newly-generated or existing) skill, remember that the skill is being created for another instance of Claude to use. Include information that would be beneficial and non-obvious to Claude. Consider what procedural knowledge, domain-specific details, or reusable assets would help another Claude instance execute these tasks more effectively.
+
+#### Learn Proven Design Patterns
+
+Consult these helpful guides based on your skill's needs:
+
+- **Multi-step processes**: See references/workflows.md for sequential workflows and conditional logic
+- **Specific output formats or quality standards**: See references/output-patterns.md for template and example patterns
+
+These files contain established best practices for effective skill design.
+
+#### Start with Reusable Skill Contents
+
+To begin implementation, start with the reusable resources identified above: `scripts/`, `references/`, and `assets/` files. Note that this step may require user input. For example, when implementing a `brand-guidelines` skill, the user may need to provide brand assets or templates to store in `assets/`, or documentation to store in `references/`.
+
+Added scripts must be tested by actually running them to ensure there are no bugs and that the output matches what is expected. If there are many similar scripts, only a representative sample needs to be tested to ensure confidence that they all work while balancing time to completion.
+
+Any example files and directories not needed for the skill should be deleted. The initialization script creates example files in `scripts/`, `references/`, and `assets/` to demonstrate structure, but most skills won't need all of them.
+
+#### Update SKILL.md
+
+**Writing Guidelines:** Always use imperative/infinitive form.
+
+##### Frontmatter
+
+Write the YAML frontmatter with `name` and `description`:
+
+- `name`: The skill name
+- `description`: This is the primary triggering mechanism for your skill, and helps Claude understand when to use the skill.
+  - Include both what the Skill does and specific triggers/contexts for when to use it.
+  - Include all "when to use" information here - Not in the body. The body is only loaded after triggering, so "When to Use This Skill" sections in the body are not helpful to Claude.
+  - Example description for a `docx` skill: "Comprehensive document creation, editing, and analysis with support for tracked changes, comments, formatting preservation, and text extraction. Use when Claude needs to work with professional documents (.docx files) for: (1) Creating new documents, (2) Modifying or editing content, (3) Working with tracked changes, (4) Adding comments, or any other document tasks"
+
+Do not include any other fields in YAML frontmatter.
+
+##### Body
+
+Write instructions for using the skill and its bundled resources.
+
+### Step 5: Packaging a Skill
+
+Once development of the skill is complete, it must be packaged into a distributable .skill file that gets shared with the user. The packaging process automatically validates the skill first to ensure it meets all requirements:
+
+```bash
+scripts/package_skill.py <path/to/skill-folder>
+```
+
+Optional output directory specification:
+
+```bash
+scripts/package_skill.py <path/to/skill-folder> ./dist
+```
+
+The packaging script will:
+
+1. **Validate** the skill automatically, checking:
+
+   - YAML frontmatter format and required fields
+   - Skill naming conventions and directory structure
+   - Description completeness and quality
+   - File organization and resource references
+
+2. **Package** the skill if validation passes, creating a .skill file named after the skill (e.g., `my-skill.skill`) that includes all files and maintains the proper directory structure for distribution. The .skill file is a zip file with a .skill extension.
+
+If validation fails, the script will report the errors and exit without creating a package. Fix any validation errors and run the packaging command again.
+
+### Step 6: Iterate
+
+After testing the skill, users may request improvements. Often this happens right after using the skill, with fresh context of how the skill performed.
+
+**Iteration workflow:**
+
+1. Use the skill on real tasks
+2. Notice struggles or inefficiencies
+3. Identify how SKILL.md or bundled resources should be updated
+4. Implement changes and test again
