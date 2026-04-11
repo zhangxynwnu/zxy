@@ -8,6 +8,11 @@ This document provides comprehensive guidance for AI assistants working on the *
 **Repository:** zhangxynwnu/zxy
 **Primary Branch:** TBD (will be established with first commit)
 
+## 作者信息
+
+- **姓名：** 燕子
+- **身份：** 大学老师
+
 This is a freshly initialized repository ready for development. As the codebase grows, this document should be updated to reflect the actual structure, patterns, and conventions.
 
 ---
