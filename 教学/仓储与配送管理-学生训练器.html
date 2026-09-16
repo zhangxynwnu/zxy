@@ -1,0 +1,1093 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>仓配运营训练器</title>
+<style>
+:root{
+  --bg:#f6f7f9; --surface:#ffffff; --surface-2:#f0f2f5; --line:#d8dde5;
+  --ink:#1b2430; --ink-2:#5a6676; --ink-3:#8b95a3;
+  --accent:#1f5f8b; --accent-soft:#e6eff6;
+  --ok:#1f7a4d; --ok-soft:#e4f3ea;
+  --warn:#9a6a10; --warn-soft:#fbf1dc;
+  --bad:#a63a3a; --bad-soft:#f8e7e7;
+  --radius:10px;
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Consolas,"Liberation Mono",monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#12161c; --surface:#1a2029; --surface-2:#222a35; --line:#333d4b;
+    --ink:#e8ecf2; --ink-2:#a9b4c2; --ink-3:#77828f;
+    --accent:#6fb0dd; --accent-soft:#1d2d3a;
+    --ok:#66c894; --ok-soft:#182b21;
+    --warn:#dcb05a; --warn-soft:#2c2618;
+    --bad:#e08a8a; --bad-soft:#2e1d1d;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#12161c; --surface:#1a2029; --surface-2:#222a35; --line:#333d4b;
+  --ink:#e8ecf2; --ink-2:#a9b4c2; --ink-3:#77828f;
+  --accent:#6fb0dd; --accent-soft:#1d2d3a;
+  --ok:#66c894; --ok-soft:#182b21;
+  --warn:#dcb05a; --warn-soft:#2c2618;
+  --bad:#e08a8a; --bad-soft:#2e1d1d;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--ink);
+  font-family:"Source Han Sans SC","Noto Sans CJK SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  font-size:15px; line-height:1.75; -webkit-text-size-adjust:100%;
+}
+/* ---------- 布局 ---------- */
+.shell{display:flex; min-height:100vh; align-items:flex-start}
+.side{
+  width:232px; flex:0 0 232px; position:sticky; top:0; height:100vh; overflow-y:auto;
+  background:var(--surface); border-right:1px solid var(--line); padding:18px 12px 24px;
+}
+.side h1{font-size:15px; margin:0 0 2px; letter-spacing:.02em}
+.side .sub{font-size:11.5px; color:var(--ink-3); margin:0 0 16px; line-height:1.5}
+.nav a{
+  display:flex; gap:8px; align-items:baseline; padding:7px 9px; margin-bottom:2px;
+  border-radius:7px; color:var(--ink-2); text-decoration:none; font-size:13px; cursor:pointer;
+}
+.nav a:hover{background:var(--surface-2); color:var(--ink)}
+.nav a.on{background:var(--accent-soft); color:var(--accent); font-weight:600}
+.nav .idx{font-family:var(--mono); font-size:11px; color:var(--ink-3); min-width:18px}
+.nav a.on .idx{color:var(--accent)}
+.nav .done{margin-left:auto; font-size:11px; color:var(--ok)}
+.main{flex:1; min-width:0; padding:26px 30px 90px; max-width:940px}
+/* ---------- 通用元素 ---------- */
+.sec{display:none; animation:fade .22s ease}
+.sec.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+h2.t{font-size:21px; margin:0 0 4px; letter-spacing:.01em}
+.kicker{font-size:12px; color:var(--accent); font-weight:600; letter-spacing:.08em; margin-bottom:6px}
+.lead{color:var(--ink-2); margin:0 0 22px; font-size:14px}
+.card{background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:18px 20px; margin-bottom:18px}
+.card h3{font-size:15.5px; margin:0 0 10px; display:flex; align-items:center; gap:8px}
+.card h3 .tag{font-size:11px; font-weight:600; padding:2px 7px; border-radius:20px; background:var(--surface-2); color:var(--ink-2)}
+.note{background:var(--surface-2); border-left:3px solid var(--accent); padding:11px 14px; border-radius:0 7px 7px 0; font-size:13.5px; color:var(--ink-2); margin:12px 0}
+.note.warn{border-left-color:var(--warn); background:var(--warn-soft); color:var(--ink)}
+p{margin:0 0 10px}
+ul,ol{margin:6px 0 10px; padding-left:22px}
+li{margin:3px 0}
+code{font-family:var(--mono); font-size:12.5px; background:var(--surface-2); padding:1px 5px; border-radius:4px}
+/* ---------- 表格 ---------- */
+table{width:100%; border-collapse:collapse; margin:10px 0; font-size:13.5px}
+th,td{border:1px solid var(--line); padding:7px 10px; text-align:left; vertical-align:middle}
+th{background:var(--surface-2); font-weight:600; font-size:12.5px; color:var(--ink-2)}
+td.num,th.num{text-align:right; font-family:var(--mono)}
+.tbl-wrap{overflow-x:auto; -webkit-overflow-scrolling:touch}
+/* ---------- 表单 ---------- */
+input[type=number],input[type=text],select,textarea{
+  font-family:inherit; font-size:13.5px; color:var(--ink);
+  background:var(--surface); border:1px solid var(--line); border-radius:6px; padding:5px 8px;
+}
+input[type=number]{width:88px; font-family:var(--mono); text-align:right}
+input[type=text]{width:100%; max-width:340px}
+select{max-width:100%}
+textarea{width:100%; min-height:110px; line-height:1.7; padding:9px 11px; resize:vertical}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent); outline-offset:1px; border-color:transparent}
+label.q{display:block; margin:12px 0 5px; font-weight:600; font-size:14px}
+.hint{font-size:12.5px; color:var(--ink-3); margin:2px 0 0}
+.row{display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:6px 0}
+.opt{display:flex; gap:8px; align-items:flex-start; padding:7px 10px; border:1px solid var(--line); border-radius:7px; margin:5px 0; cursor:pointer; font-size:13.5px; background:var(--surface)}
+.opt:hover{background:var(--surface-2)}
+.opt input{margin-top:5px; flex:0 0 auto; accent-color:var(--accent)}
+.opt.picked{border-color:var(--accent); background:var(--accent-soft)}
+.opt.right{border-color:var(--ok); background:var(--ok-soft)}
+.opt.wrong{border-color:var(--bad); background:var(--bad-soft)}
+input.right,select.right{border-color:var(--ok); background:var(--ok-soft)}
+input.wrong,select.wrong{border-color:var(--bad); background:var(--bad-soft)}
+/* ---------- 按钮 ---------- */
+button{
+  font-family:inherit; font-size:13px; font-weight:600; cursor:pointer;
+  border:1px solid var(--line); background:var(--surface); color:var(--ink);
+  border-radius:7px; padding:6px 14px;
+}
+button:hover{background:var(--surface-2)}
+button.primary{background:var(--accent); border-color:var(--accent); color:#fff}
+button.primary:hover{filter:brightness(1.08)}
+button.ghost{border-style:dashed; color:var(--ink-2)}
+.acts{display:flex; gap:9px; flex-wrap:wrap; margin-top:14px; align-items:center}
+.acts .score{font-size:12.5px; color:var(--ink-2); font-family:var(--mono)}
+/* ---------- 反馈 ---------- */
+.fb{display:none; margin-top:13px; padding:12px 15px; border-radius:8px; font-size:13.5px; border:1px solid transparent}
+.fb.show{display:block}
+.fb.ok{background:var(--ok-soft); border-color:var(--ok); color:var(--ink)}
+.fb.mid{background:var(--warn-soft); border-color:var(--warn); color:var(--ink)}
+.fb.no{background:var(--bad-soft); border-color:var(--bad); color:var(--ink)}
+.fb b{display:block; margin-bottom:4px}
+.fb ol{margin:6px 0 0; padding-left:20px}
+.ref{display:none; margin-top:12px; padding:13px 16px; background:var(--surface-2); border:1px dashed var(--line); border-radius:8px; font-size:13.5px}
+.ref.show{display:block}
+.ref h4{margin:0 0 6px; font-size:13.5px; color:var(--accent)}
+/* ---------- 自检表 ---------- */
+.chk{display:flex; gap:9px; align-items:flex-start; padding:6px 0; font-size:13.5px; border-bottom:1px dashed var(--line)}
+.chk:last-child{border-bottom:none}
+.chk input{margin-top:5px; accent-color:var(--accent)}
+.chk .why{font-size:12px; color:var(--ink-3); display:block; margin-top:1px}
+/* ---------- 步骤条 ---------- */
+.steps{display:flex; gap:0; margin:0 0 16px; flex-wrap:wrap}
+.steps div{flex:1; min-width:96px; font-size:11.5px; text-align:center; padding:7px 4px; background:var(--surface-2); color:var(--ink-3); border-right:2px solid var(--bg)}
+.steps div:last-child{border-right:none}
+.steps div.on{background:var(--accent-soft); color:var(--accent); font-weight:600}
+/* ---------- 计算板 ---------- */
+.calc{background:var(--surface-2); border-radius:8px; padding:13px 16px; font-family:var(--mono); font-size:13px; line-height:2; white-space:pre-wrap; overflow-x:auto}
+.pill{display:inline-block; padding:1px 9px; border-radius:20px; font-size:11.5px; font-weight:600}
+.pill.ok{background:var(--ok-soft); color:var(--ok)}
+.pill.no{background:var(--bad-soft); color:var(--bad)}
+.pill.q{background:var(--warn-soft); color:var(--warn)}
+/* ---------- 报告 ---------- */
+.bar{height:7px; background:var(--surface-2); border-radius:4px; overflow:hidden; margin:5px 0}
+.bar i{display:block; height:100%; background:var(--accent); border-radius:4px; transition:width .4s}
+.grid2{display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:13px}
+.stat{background:var(--surface); border:1px solid var(--line); border-radius:8px; padding:13px 15px}
+.stat .n{font-size:24px; font-weight:700; font-family:var(--mono); color:var(--accent)}
+.stat .l{font-size:12px; color:var(--ink-2)}
+/* ---------- 顶栏 ---------- */
+.top{display:flex; gap:9px; align-items:center; margin-bottom:20px; flex-wrap:wrap}
+.top .sp{flex:1}
+.topbtn{font-size:12px; padding:4px 11px}
+.mobnav{display:none}
+@media (max-width:820px){
+  .shell{flex-direction:column}
+  .side{position:static; width:100%; flex:none; height:auto; border-right:none; border-bottom:1px solid var(--line); padding:14px 16px}
+  .nav{display:flex; overflow-x:auto; gap:4px; padding-bottom:4px}
+  .nav a{white-space:nowrap; flex:0 0 auto}
+  .main{padding:20px 16px 70px}
+  input[type=number]{width:74px}
+}
+@media print{
+  .side,.acts,.top,button{display:none!important}
+  .sec{display:block!important; page-break-after:always}
+  body{background:#fff}
+}
+</style>
+</head>
+<body>
+<div class="shell">
+<aside class="side">
+  <h1>仓配运营训练器</h1>
+  <p class="sub">《仓储与配送管理》<br>模块一：仓配一体化体系运行</p>
+  <nav class="nav" id="nav"></nav>
+</aside>
+<main class="main" id="main"></main>
+</div>
+<script>
+/* =====================================================================
+   一、教学数据配置区（教师可直接修改本区，其余代码无需改动）
+   ===================================================================== */
+const DATA = {
+  商品: [
+    { 码:'T01', 名:'纸巾',   每箱:12, 单位:'包', 实物:120, 已分配:36, 待检:12 },
+    { 码:'X01', 名:'洗衣液', 每箱:6,  单位:'瓶', 实物:48,  已分配:30, 待检:6  }
+  ],
+  热身: { 每箱:20, 单位:'本', 订购箱数:3, 实物:100, 已分配:30, 待检:20 },
+  批次: { 箱数:80, 时限:'次日16:00前' },
+  方案: [
+    { 码:'A', 名:'现有自营车辆', 运力:60,  交付:'次日14:00前', 报价:1200, 服务:null, 反馈:null },
+    { 码:'B', 名:'共同配送',     运力:100, 交付:'次日15:00前', 报价:1600, 服务:90,   反馈:70   },
+    { 码:'C', 名:'第三方配送',   运力:120, 交付:'次日12:00前', 报价:2000, 服务:98,   反馈:95   }
+  ],
+  权重: { 费用:30, 服务:40, 反馈:30 },
+  决策: {
+    方案:['A：按年度协议包用既有车组','B：配置基本运力＋按量外协','C：按单委托第三方配送'],
+    状态:['高需求','中需求','低需求'],
+    收益:[[380,150,-110],[270,100,-40],[100,70,10]],
+    alpha:0.7
+  }
+};
+const 商 = c => DATA.商品.find(x => x.码 === c);
+const 可用 = c => { const g = 商(c); return g.实物 - g.已分配 - g.待检; };
+
+/* =====================================================================
+   二、易错值诊断表：答错且命中下列数值时，给出针对性提示而非笼统判错
+   ===================================================================== */
+const TRAPS = {
+  w_need:   { 3:'你填的是箱数。题目问的是"多少本"，需要先按 1箱=20本 换算。', 20:'20 是单箱数量，不是订单总量。' },
+  w_avail:  { 100:'100 是实物库存。实物库存不等于可用库存——已分配与待检部分不能再次承诺。', 80:'你只扣减了已分配，待检的 20 本同样不能计入当前可用。', 70:'你只扣减了待检，已分配的 30 本已被其他订单占用。' },
+  w_gap:    { 50:'50 是可用库存，不是缺口。缺口＝需求−可用。', 40:'请用换算后的需求（60本）减去可用（50本）。' },
+  t_avail:  { 120:'120 是实物库存。可用库存需扣除已分配 36 与待检 12。', 84:'你只扣减了已分配 36，待检 12 包尚未完成检验与状态处理。', 108:'你只扣减了待检 12，已分配 36 包已被占用。' },
+  x_avail:  { 48:'48 是实物库存，业务人员正是在这一点上判断失误。', 18:'18 是客户需求量，不是可用库存。', 42:'你只扣减了待检 6 瓶，已分配 30 瓶已被占用。' },
+  o1_need:  { 6:'6 是箱数，也是导入记录中被误写的数值。客户要的是 6 箱，按 1箱=12包 应为 72 包。', 72:'' },
+  o1_gap:   { },
+  o2_gap:   { 0:'可用仅 12 瓶，低于需求 18 瓶，缺口客观存在。', 30:'30 是已分配数量，不是本单缺口。' },
+  fee_B:    { 80:'B 是可行方案中的最低报价，作为分子与分母相同，得分应为满分。' },
+  fee_C:    { 100:'满分应给最低报价方案。C 报价 2000 元高于 B 的 1600 元。', 125:'公式是"最低报价÷本方案报价"，你把分子分母写反了。' },
+  s_B:      { },
+  s_C:      { }
+};
+
+/* =====================================================================
+   三、章节内容
+   ===================================================================== */
+const SECS = [];
+
+SECS.push({ id:'s0', 名:'任务导入', 短:'导入', 无评分:true, html:`
+<div class="kicker">MODULE 01 · 仓配一体化体系的运行</div>
+<h2 class="t">岗位情境：L物流公司仓配运营助理</h2>
+<p class="lead">当前时间：某工作日 14:00。公司正在为某日用品品牌提供仓储与配送服务。</p>
+
+<div class="card">
+  <h3>你要完成的事</h3>
+  <p>核对订单信息、识别异常、比较配送方案，并向主管提交处理建议。本训练器按<strong>"先独立作答 → 再核对 → 最后解释"</strong>的顺序推进，请不要在作答前展开参考答案。</p>
+  <div class="steps">
+    <div>① 统一计量单位</div><div>② 区分库存状态</div><div>③ 分离事实与推断</div><div>④ 筛选硬性条件</div><div>⑤ 加权比较</div><div>⑥ 形成岗位表达</div>
+  </div>
+  <p>这六步是贯穿全部任务的判断链条。后面每一题都可以回到这条链上定位：我现在卡在哪一步？</p>
+</div>
+
+<div class="card">
+  <h3>四项训练重点</h3>
+  <table><thead><tr><th style="width:23%">维度</th><th>合格表现</th><th>需要改进的典型表现</th></tr></thead><tbody>
+  <tr><td>理论理解</td><td>能说明 ERP、SCM、CRM 的业务作用</td><td>只背定义，不能解释业务关系</td></tr>
+  <tr><td>数据判断</td><td>能核对商品、单位和库存状态</td><td>将实物库存直接当成可用库存</td></tr>
+  <tr><td>方法应用</td><td>能正确筛选并计算方案</td><td>对不可行方案继续排名；算对但解释错误</td></tr>
+  <tr><td>专业表达</td><td>能区分事实、判断和待核实事项</td><td>没有依据就承诺发货或到达</td></tr>
+  </tbody></table>
+</div>
+
+<div class="note warn"><strong>材料性质说明：</strong>本训练器中出现的企业名称、业务记录与全部数值均为教学模拟材料，不对应任何真实企业。</div>
+`});
+
+SECS.push({ id:'s1', 名:'理论辨析', 短:'理论', html:`
+<div class="kicker">第一关 · 概念与相邻概念比较</div>
+<h2 class="t">理论辨析</h2>
+<p class="lead">先把概念立住。下列每题只有一个判断口径是业务上站得住的。</p>
+
+<div class="card" data-block="b1">
+  <h3>六道辨析题 <span class="tag">单选 / 多选</span></h3>
+
+  <label class="q">1. 实物库存与可用库存的关系是：</label>
+  <div data-radio="q1">
+    <label class="opt"><input type="radio" name="q1" value="a"><span>实物在库的数量就是可以承诺给客户的数量。</span></label>
+    <label class="opt"><input type="radio" name="q1" value="b" data-correct><span>可用库存＝实物库存 − 已分配 − 待检等暂不可承诺的部分。</span></label>
+    <label class="opt"><input type="radio" name="q1" value="c"><span>可用库存＝实物库存 ＋ 待检库存，待检迟早会合格。</span></label>
+    <label class="opt"><input type="radio" name="q1" value="d"><span>待检库存可以先承诺给客户，检验通常都能通过。</span></label>
+  </div>
+
+  <label class="q">2. ERP 在本章业务中的主要作用是：</label>
+  <div data-radio="q2">
+    <label class="opt"><input type="radio" name="q2" value="a" data-correct><span>统一业务数据口径，连接企业内部采购、库存、销售、财务等相关活动。</span></label>
+    <label class="opt"><input type="radio" name="q2" value="b"><span>指挥仓库现场的收、存、拣、发、盘等具体作业。</span></label>
+    <label class="opt"><input type="radio" name="q2" value="c"><span>记录客户沟通过程并生成服务反馈。</span></label>
+    <label class="opt"><input type="radio" name="q2" value="d"><span>对承运商报价进行比价与招标。</span></label>
+  </div>
+
+  <label class="q">3. WMS 与 ERP 的分工，下列说法正确的是：</label>
+  <div data-radio="q3">
+    <label class="opt"><input type="radio" name="q3" value="a"><span>两者功能重复，企业只需上一套即可。</span></label>
+    <label class="opt"><input type="radio" name="q3" value="b" data-correct><span>WMS 面向仓库现场作业与库存状态的精细管理，ERP 面向企业整体业务数据的贯通。</span></label>
+    <label class="opt"><input type="radio" name="q3" value="c"><span>WMS 负责客户关系维护，ERP 负责运输调度。</span></label>
+  </div>
+
+  <label class="q">4. CRM 如何支持仓配异常处理？</label>
+  <div data-radio="q4">
+    <label class="opt"><input type="radio" name="q4" value="a"><span>自动向客户承诺最早的到达时间，以稳住客户情绪。</span></label>
+    <label class="opt"><input type="radio" name="q4" value="b" data-correct><span>沉淀客户需求与沟通事实，使反馈建立在真实业务信息与可执行承诺之上。</span></label>
+    <label class="opt"><input type="radio" name="q4" value="c"><span>替代仓库与承运方的核实工作，直接判定货物状态。</span></label>
+  </div>
+
+  <label class="q">5. SCM 下的自营配送、共同配送、第三方配送三种组织方式：</label>
+  <div data-radio="q5">
+    <label class="opt"><input type="radio" name="q5" value="a"><span>互相排斥，企业只能选定其中一种长期使用。</span></label>
+    <label class="opt"><input type="radio" name="q5" value="b" data-correct><span>可以交叉并存，同一企业按批次、区域或时段组合使用。</span></label>
+    <label class="opt"><input type="radio" name="q5" value="c"><span>只能按企业规模划分，中小企业一律使用第三方配送。</span></label>
+  </div>
+
+  <label class="q">6. 仓配一体化为什么需要内部与外部集成？（多选）</label>
+  <div data-multi="q6">
+    <label class="opt"><input type="checkbox" data-correct="1"><span>履约承诺由多个岗位与合作方共同完成，任一环节的信息断点都会变成客户端的异常。</span></label>
+    <label class="opt"><input type="checkbox" data-correct="1"><span>库存状态、作业进度与承运进度必须口径一致，才能支撑对外承诺。</span></label>
+    <label class="opt"><input type="checkbox" data-correct="0"><span>集成的唯一目的是压缩人工成本。</span></label>
+    <label class="opt"><input type="checkbox" data-correct="1"><span>业务承诺需要得到现有设施、设备、人员和作业条件的支持，需事先核对适用条件。</span></label>
+    <label class="opt"><input type="checkbox" data-correct="0"><span>只要上了信息系统，岗位之间就不必再做人工核实。</span></label>
+  </div>
+
+  <div class="acts">
+    <button class="primary" onclick="CHK('b1')">核对本关</button>
+    <button class="ghost" onclick="REF('r1')">展开讲解</button>
+    <span class="score" id="sc-b1"></span>
+  </div>
+  <div class="fb" id="fb-b1"></div>
+  <div class="ref" id="r1">
+    <h4>概念讲解</h4>
+    <p><strong>库存状态是本章第一道门槛。</strong>同一批货物在系统中可以处于"实物在库"却"不可承诺"的状态：已分配的部分已被其他订单占用，待检的部分尚未完成检验与状态变更。把实物库存当作可用库存，是仓配岗位最常见也是代价最高的误判。</p>
+    <p><strong>三套系统的分工：</strong>ERP 统一企业内部的业务数据，是"谁欠谁多少"的账；WMS 管仓库现场的作业与库位，是"货在哪、是什么状态"的账；CRM 记录客户侧的需求与沟通，是"我们对客户说过什么"的账。SCM 则跨越企业边界，协调需求、库存、作业与上下游合作关系。异常处理之所以困难，往往是因为这几本账没有对齐。</p>
+    <p><strong>请用自己的话回答：</strong>如果只有 ERP 而没有 WMS，本章的哪一项判断会立刻失效？</p>
+  </div>
+</div>
+`});
+
+SECS.push({ id:'s2', 名:'准备性练习', 短:'热身', html:`
+<div class="kicker">第二关 · 准备性练习（与正式任务使用不同材料）</div>
+<h2 class="t">笔记本订单</h2>
+<p class="lead">这一关用来建立方法。方法立住之后，再迁移到正式任务的日用品情境。</p>
+
+<div class="card">
+  <h3>情境材料 <span class="tag">虚构教学材料</span></h3>
+  <p>某文具品牌的笔记本：<strong>1箱＝20本</strong>。客户订购 <strong>3箱</strong>。</p>
+  <div class="tbl-wrap"><table><thead><tr><th>实物库存</th><th class="num">数量</th></tr></thead><tbody>
+  <tr><td>实物库存</td><td class="num">100 本</td></tr>
+  <tr><td>已分配</td><td class="num">30 本</td></tr>
+  <tr><td>待检</td><td class="num">20 本</td></tr>
+  </tbody></table></div>
+  <p class="hint">三类数量按题目约定不存在重复计算。</p>
+</div>
+
+<div class="card" data-block="b2">
+  <h3>请先独立作答，再核对</h3>
+  <div class="row"><label class="q" style="margin:0">① 客户实际需要多少本？</label>
+    <input type="number" id="w_need" data-ans="60"> <span>本</span></div>
+  <div class="row"><label class="q" style="margin:0">② 当前可用库存是多少？</label>
+    <input type="number" id="w_avail" data-ans="50"> <span>本</span></div>
+  <div class="row"><label class="q" style="margin:0">③ 缺口是多少？</label>
+    <input type="number" id="w_gap" data-ans="10"> <span>本</span></div>
+
+  <label class="q">④ 能否立即全量满足订单？</label>
+  <div data-radio="w4">
+    <label class="opt"><input type="radio" name="w4" value="a"><span>能，仓库里有 100 本，数量足够。</span></label>
+    <label class="opt"><input type="radio" name="w4" value="b" data-correct><span>不能全量满足。当前可用低于订单需求，存在缺口，需另行安排后续方案。</span></label>
+    <label class="opt"><input type="radio" name="w4" value="c"><span>能，把待检的 20 本一并发出即可。</span></label>
+  </div>
+
+  <label class="q">⑤ 需要向哪些岗位核实什么信息？（多选）</label>
+  <div data-multi="w5">
+    <label class="opt"><input type="checkbox" data-correct="1"><span>向质量检验岗核实：待检 20 本的检验进度与预计完成时间。</span></label>
+    <label class="opt"><input type="checkbox" data-correct="1"><span>向仓库与采购岗核实：10 本缺口是否有在途或可调拨资源。</span></label>
+    <label class="opt"><input type="checkbox" data-correct="1"><span>向客户或品牌业务人员核实：是否接受分批交付或延后交付。</span></label>
+    <label class="opt"><input type="checkbox" data-correct="0"><span>向承运管理岗核实：本次配送的车辆型号与司机姓名。</span></label>
+    <label class="opt"><input type="checkbox" data-correct="0"><span>向财务岗核实：该客户上一年度的回款记录。</span></label>
+  </div>
+
+  <div class="acts">
+    <button class="primary" onclick="CHK('b2')">核对本关</button>
+    <button class="ghost" onclick="REF('r2')">展开教师参考答案</button>
+    <span class="score" id="sc-b2"></span>
+  </div>
+  <div class="fb" id="fb-b2"></div>
+  <div class="ref" id="r2">
+    <h4>教师参考答案与反馈顺序</h4>
+    <div class="calc">需求 = 3 箱 × 20 本/箱 = 60 本
+可用 = 100 − 30 − 20 = 50 本
+缺口 = 60 − 50 = 10 本</div>
+    <p style="margin-top:10px">评价时按以下顺序检查，缺一项即视为方法未立住：</p>
+    <ol>
+      <li>是否统一计量单位（箱与本）。</li>
+      <li>是否区分实物库存与可用库存。</li>
+      <li>是否说明待检货物的处理条件，而非默认其可用。</li>
+      <li>是否把"当前事实"与"后续可能性"分开表述。</li>
+    </ol>
+    <p>需要核实的是待检处理进度，以及缺口部分可执行的后续方案。</p>
+  </div>
+</div>
+`});
+
+SECS.push({ id:'s3', 名:'库存工作台', 短:'库存', html:`
+<div class="kicker">第三关 · 材料一：商品与库存资料</div>
+<h2 class="t">可用库存核算</h2>
+<p class="lead">当前时间 14:00。各状态数量均含在实物总量中，互不重叠；没有其他冻结和不合格库存。</p>
+
+<div class="card">
+  <h3>商品与库存资料</h3>
+  <div class="tbl-wrap"><table><thead><tr><th>商品</th><th>包装关系</th><th class="num">实物库存</th><th class="num">已分配</th><th class="num">待检</th></tr></thead><tbody>
+  <tr><td>T01 纸巾</td><td>1箱 ＝ 12 包</td><td class="num">120 包</td><td class="num">36 包</td><td class="num">12 包</td></tr>
+  <tr><td>X01 洗衣液</td><td>1箱 ＝ 6 瓶</td><td class="num">48 瓶</td><td class="num">30 瓶</td><td class="num">6 瓶</td></tr>
+  </tbody></table></div>
+</div>
+
+<div class="card" data-block="b3">
+  <h3>计算两种商品的当前可用库存 <span class="tag">必须写清单位</span></h3>
+  <div class="row"><label class="q" style="margin:0">T01 纸巾，当前可用库存 ＝</label>
+    <input type="number" id="t_avail" data-ans="72">
+    <select id="t_unit" data-ans="包"><option value="">选择单位</option><option>箱</option><option>包</option><option>瓶</option><option>件</option></select></div>
+  <div class="row"><label class="q" style="margin:0">X01 洗衣液，当前可用库存 ＝</label>
+    <input type="number" id="x_avail" data-ans="12">
+    <select id="x_unit" data-ans="瓶"><option value="">选择单位</option><option>箱</option><option>包</option><option>瓶</option><option>件</option></select></div>
+
+  <label class="q">换算检查：6 箱纸巾等于多少包？</label>
+  <div class="row"><input type="number" id="t_conv" data-ans="72"> <span>包</span></div>
+
+  <div class="acts">
+    <button class="primary" onclick="CHK('b3')">核对本关</button>
+    <button class="ghost" onclick="REF('r3')">展开计算过程</button>
+    <span class="score" id="sc-b3"></span>
+  </div>
+  <div class="fb" id="fb-b3"></div>
+  <div class="ref" id="r3">
+    <h4>计算过程</h4>
+    <div class="calc">T01 可用 = 120 − 36 − 12 = 72 包
+X01 可用 = 48 − 30 − 6  = 12 瓶
+6 箱纸巾 = 6 × 12 = 72 包</div>
+    <p style="margin-top:10px">单位不是格式要求，而是业务含义的一部分。"72"在不注明单位时既可能被读成 72 包，也可能被读成 72 箱，后者是前者的十二倍。订单导入环节的差错，多数就发生在单位被省略或被默认的地方。</p>
+  </div>
+</div>
+`});
+
+SECS.push({ id:'s4', 名:'订单诊断', 短:'订单', html:`
+<div class="kicker">第四关 · 材料二：三项订单问题</div>
+<h2 class="t">订单异常诊断</h2>
+<p class="lead">三张订单分别对应三类典型异常：单位口径差异、库存状态误读、客户可见状态缺少证据。</p>
+
+<div class="card" data-block="b4a">
+  <h3>订单 O01 <span class="tag">单位不一致</span></h3>
+  <p>客户原始订单要求 <strong>6 箱</strong>纸巾。导入后的订单记录显示 <strong>6 包</strong>。</p>
+
+  <div class="row"><label class="q" style="margin:0">① 正确需求是多少？</label>
+    <input type="number" id="o1_need" data-ans="72"> <span>包</span></div>
+
+  <label class="q">② 哪些记录发生了差异？</label>
+  <div data-radio="o1b">
+    <label class="opt"><input type="radio" name="o1b" value="a"><span>客户把订单写错了，应以系统记录为准。</span></label>
+    <label class="opt"><input type="radio" name="o1b" value="b" data-correct><span>导入环节的计量单位发生了错位：原始订单的"箱"被记为"包"，数值 6 未按 1箱=12包 换算。</span></label>
+    <label class="opt"><input type="radio" name="o1b" value="c"><span>库存数据有误，需要先盘点仓库。</span></label>
+  </div>
+
+  <label class="q">③ 当前库存能否满足正确需求？</label>
+  <div data-radio="o1c">
+    <label class="opt"><input type="radio" name="o1c" value="a"><span>不能，已分配部分占用过多，可用量低于需求。</span></label>
+    <label class="opt"><input type="radio" name="o1c" value="b" data-correct><span>数量上可以满足：当前可用恰好等于修正后的需求；但应先按流程修正订单记录，再进行库存分配。</span></label>
+    <label class="opt"><input type="radio" name="o1c" value="c"><span>可以满足，且仍有较多富余可同时承诺给其他客户。</span></label>
+  </div>
+
+  <label class="q">④ 应由谁核实和修正订单？（多选）</label>
+  <div data-multi="o1d">
+    <label class="opt"><input type="checkbox" data-correct="1"><span>客户或品牌业务人员：提供并确认原始订单与约定的包装关系。</span></label>
+    <label class="opt"><input type="checkbox" data-correct="1"><span>订单处理岗位：按企业流程修正导入错误，留存修正记录。</span></label>
+    <label class="opt"><input type="checkbox" data-correct="0"><span>仓库作业人员：直接按 72 包备货，无须修正系统记录。</span></label>
+    <label class="opt"><input type="checkbox" data-correct="0"><span>承运管理岗位：先安排车辆，单据随后补。</span></label>
+  </div>
+
+  <div class="acts"><button class="primary" onclick="CHK('b4a')">核对 O01</button><button class="ghost" onclick="REF('r4a')">展开参考答案</button><span class="score" id="sc-b4a"></span></div>
+  <div class="fb" id="fb-b4a"></div>
+  <div class="ref" id="r4a">
+    <h4>O01 参考答案</h4>
+    <div class="calc">客户需求 = 6 箱 × 12 包/箱 = 72 包
+当前可用 = 120 − 36 − 12 = 72 包
+结论：数量上可以满足，缺口为 0</div>
+    <p style="margin-top:10px">注意表述的次序：先核对客户原始订单、确认包装关系，按企业流程修正导入错误，<strong>再</strong>进行库存分配。跳过修正直接备货，会使系统记录与实物流向长期不一致，后续对账、退换货与责任界定都将失去依据。</p>
+  </div>
+</div>
+
+<div class="card" data-block="b4b">
+  <h3>订单 O02 <span class="tag">实物数量与可用数量不同</span></h3>
+  <p>客户需要 <strong>18 瓶</strong>洗衣液。业务人员认为仓库有 48 瓶，可以立即全部发货。</p>
+
+  <div class="row"><label class="q" style="margin:0">① 当前可以分配多少瓶？</label>
+    <input type="number" id="o2_alloc" data-ans="12"> <span>瓶</span></div>
+  <div class="row"><label class="q" style="margin:0">② 缺口是多少？</label>
+    <input type="number" id="o2_gap" data-ans="6"> <span>瓶</span></div>
+
+  <label class="q">③ 待检库存能否直接用于承诺？</label>
+  <div data-radio="o2c">
+    <label class="opt"><input type="radio" name="o2c" value="a"><span>可以，待检只是流程问题，货物实际在库。</span></label>
+    <label class="opt"><input type="radio" name="o2c" value="b" data-correct><span>不能。待检部分需经过规定检验及状态处理后方可计入可用库存，检验结论与完成时间在核实前均不确定。</span></label>
+    <label class="opt"><input type="radio" name="o2c" value="c"><span>可以先承诺，若检验不合格再向客户道歉。</span></label>
+  </div>
+
+  <label class="q">④ 需要向哪些岗位核实后续处理？（多选）</label>
+  <div data-multi="o2d">
+    <label class="opt"><input type="checkbox" data-correct="1"><span>质量检验岗位：待检 6 瓶的检验进度与预计状态变更时间。</span></label>
+    <label class="opt"><input type="checkbox" data-correct="1"><span>仓库管理与采购岗位：补货安排、在途资源与可调拨数量。</span></label>
+    <label class="opt"><input type="checkbox" data-correct="1"><span>客户或品牌业务人员：是否接受分批交付、延后交付等其他交付安排。</span></label>
+    <label class="opt"><input type="checkbox" data-correct="0"><span>财务岗位：先行开票以锁定本单收入。</span></label>
+  </div>
+
+  <div class="acts"><button class="primary" onclick="CHK('b4b')">核对 O02</button><button class="ghost" onclick="REF('r4b')">展开参考答案</button><span class="score" id="sc-b4b"></span></div>
+  <div class="fb" id="fb-b4b"></div>
+  <div class="ref" id="r4b">
+    <h4>O02 参考答案</h4>
+    <div class="calc">当前可用 = 48 − 30 − 6 = 12 瓶
+客户需求 18 瓶，缺口 = 18 − 12 = 6 瓶</div>
+    <p style="margin-top:10px">业务人员的误判在于把 48 瓶实物库存等同于可承诺数量。正确做法是先核实检验进度与补货安排，再与客户沟通可接受的交付方案，最后才形成对外承诺。<strong>没有依据就承诺发货或到达，是本章明确列为"需要改进"的表达方式。</strong></p>
+  </div>
+</div>
+
+<div class="card" data-block="b4c">
+  <h3>订单 O03 <span class="tag">客户可见状态缺少证据</span></h3>
+  <p>客户联系记录写着"已发货，今晚送达"。现有资料<strong>只有面单生成记录</strong>，尚未提供仓库交接单和承运商接货记录。</p>
+
+  <label class="q">① 目前可以确认什么？（多选）</label>
+  <div data-multi="o3a">
+    <label class="opt"><input type="checkbox" data-correct="1"><span>该订单的面单已经生成。</span></label>
+    <label class="opt"><input type="checkbox" data-correct="1"><span>截至 14:00，系统中尚未取得仓库交接单与承运商接货记录。</span></label>
+    <label class="opt"><input type="checkbox" data-correct="0"><span>货物已经离开仓库。</span></label>
+    <label class="opt"><input type="checkbox" data-correct="0"><span>承运方已经接货。</span></label>
+    <label class="opt"><input type="checkbox" data-correct="0"><span>货物今晚一定可以送达。</span></label>
+  </div>
+
+  <label class="q">② 关于"货物是否已被接走"，正确的判断是：</label>
+  <div data-radio="o3b">
+    <label class="opt"><input type="radio" name="o3b" value="a"><span>没有接货记录，说明货物一定还在仓库。</span></label>
+    <label class="opt"><input type="radio" name="o3b" value="b" data-correct><span>缺少接货记录只能说明尚未取得证据，不能直接证明货物一定没有被接走，需要继续核实。</span></label>
+    <label class="opt"><input type="radio" name="o3b" value="c"><span>面单已生成即等同于已交接，可以按已发货答复客户。</span></label>
+  </div>
+
+  <label class="q">③ 应补充查找哪些资料？（多选）</label>
+  <div data-multi="o3c">
+    <label class="opt"><input type="checkbox" data-correct="1"><span>仓库出库交接单及交接时间、交接人。</span></label>
+    <label class="opt"><input type="checkbox" data-correct="1"><span>承运商接货记录与车辆在途信息。</span></label>
+    <label class="opt"><input type="checkbox" data-correct="1"><span>该批次的作业进度记录（是否已完成拣货、复核、包装）。</span></label>
+    <label class="opt"><input type="checkbox" data-correct="0"><span>客户近三个月的下单频次统计。</span></label>
+  </div>
+
+  <div class="acts"><button class="primary" onclick="CHK('b4c')">核对 O03</button><button class="ghost" onclick="REF('r4c')">展开参考答案</button><span class="score" id="sc-b4c"></span></div>
+  <div class="fb" id="fb-b4c"></div>
+  <div class="ref" id="r4c">
+    <h4>O03 参考答案</h4>
+    <p>现阶段能够确认的只有：面单已生成。是否已完成出库交接、承运方是否接货、能否今晚送达，均需继续核实。</p>
+    <p class="note warn" style="margin:10px 0 0">证据缺失与事实否定是两件事。"没有查到接货记录"不等于"货物没有被接走"——可能是承运方尚未回传数据。对客户的表述必须落在"截至某时点，我们查到了什么、还没查到什么"，而不是替对方下结论。</p>
+  </div>
+</div>
+`});
+
+SECS.push({ id:'s5', 名:'配送方案决策', 短:'配送', html:`
+<div class="kicker">第五关 · 材料三：一批已完成复核的配送任务</div>
+<h2 class="t">配送方案筛选与加权比较</h2>
+<p class="lead">另有一批货物已完成备货、复核和包装，共 <strong>80 箱</strong>，不包含上述三项待处理订单。</p>
+
+<div class="card">
+  <h3>硬性条件与报价</h3>
+  <ul>
+    <li>要求<strong>次日 16:00 前</strong>交付。</li>
+    <li>本次必须由<strong>同一承运方案一次接走</strong>。</li>
+    <li>暂未批准增加车辆或拆分承运。</li>
+  </ul>
+  <p class="hint">下列报价均包含本批次约定的接货、配送和回单服务，口径相同。</p>
+  <div class="tbl-wrap"><table><thead><tr><th>方案</th><th class="num">当前可承运量</th><th>约定交付时间</th><th class="num">本批报价</th></tr></thead><tbody>
+  <tr><td>A：现有自营车辆</td><td class="num">60 箱</td><td>次日 14:00 前</td><td class="num">1,200 元</td></tr>
+  <tr><td>B：共同配送</td><td class="num">100 箱</td><td>次日 15:00 前</td><td class="num">1,600 元</td></tr>
+  <tr><td>C：第三方配送</td><td class="num">120 箱</td><td>次日 12:00 前</td><td class="num">2,000 元</td></tr>
+  </tbody></table></div>
+</div>
+
+<div class="card" data-block="b5a">
+  <h3>第一项工作：筛选可行方案 <span class="tag">必须写明理由</span></h3>
+  <div class="row"><strong>方案 A</strong>
+    <select id="f_A" data-ans="排除"><option value="">请判断</option><option>保留</option><option>排除</option></select>
+    <input type="text" id="f_A_r" placeholder="写明保留或排除的理由" style="flex:1;min-width:200px"></div>
+  <div class="row"><strong>方案 B</strong>
+    <select id="f_B" data-ans="保留"><option value="">请判断</option><option>保留</option><option>排除</option></select>
+    <input type="text" id="f_B_r" placeholder="写明保留或排除的理由" style="flex:1;min-width:200px"></div>
+  <div class="row"><strong>方案 C</strong>
+    <select id="f_C" data-ans="保留"><option value="">请判断</option><option>保留</option><option>排除</option></select>
+    <input type="text" id="f_C_r" placeholder="写明保留或排除的理由" style="flex:1;min-width:200px"></div>
+  <p class="hint">理由栏不计入自动判分，但必须填写——教师以理由的准确性作为评价依据。</p>
+  <div class="acts"><button class="primary" onclick="CHK('b5a')">核对筛选结果</button><button class="ghost" onclick="REF('r5a')">展开参考理由</button><span class="score" id="sc-b5a"></span></div>
+  <div class="fb" id="fb-b5a"></div>
+  <div class="ref" id="r5a">
+    <h4>参考理由</h4>
+    <p><strong>A 排除：</strong>当前可承运量 60 箱，低于本批次 80 箱，且暂未批准增加车辆或拆分承运，无法满足"同一方案一次接走"的硬性条件。交付时间虽最优，但硬性条件不满足即不进入比较。</p>
+    <p><strong>B 保留：</strong>可承运 100 箱 ≥ 80 箱；次日 15:00 前交付，早于 16:00 的时限要求。</p>
+    <p><strong>C 保留：</strong>可承运 120 箱 ≥ 80 箱；次日 12:00 前交付，早于时限要求。</p>
+    <p class="note warn" style="margin-top:10px">对不可行方案继续参与排名，是本章明确列出的典型错误。A 的报价最低，但价格不能补偿运力不足——硬性条件是筛选，不是扣分项。</p>
+  </div>
+</div>
+
+<div class="card" data-block="b5b">
+  <h3>第二项工作：加权比较</h3>
+  <div class="tbl-wrap"><table><thead><tr><th>指标</th><th class="num">B：共同配送</th><th class="num">C：第三方配送</th><th class="num">权重</th></tr></thead><tbody>
+  <tr><td>费用得分</td><td class="num">待计算</td><td class="num">待计算</td><td class="num">30%</td></tr>
+  <tr><td>历史服务表现评分</td><td class="num">90</td><td class="num">98</td><td class="num">40%</td></tr>
+  <tr><td>信息反馈完整性评分</td><td class="num">70</td><td class="num">95</td><td class="num">30%</td></tr>
+  </tbody></table></div>
+  <div class="calc">费用得分 = （可行方案中的最低报价 ÷ 本方案报价）× 100</div>
+
+  <div class="row" style="margin-top:12px"><label class="q" style="margin:0">B 的费用得分 ＝</label><input type="number" id="fee_B" data-ans="100" step="0.1">
+    <label class="q" style="margin:0 0 0 14px">C 的费用得分 ＝</label><input type="number" id="fee_C" data-ans="80" step="0.1"></div>
+  <div class="row"><label class="q" style="margin:0">B 的综合得分 ＝</label><input type="number" id="s_B" data-ans="87" data-tol="0.05" step="0.1">
+    <label class="q" style="margin:0 0 0 14px">C 的综合得分 ＝</label><input type="number" id="s_C" data-ans="91.7" data-tol="0.05" step="0.1"></div>
+
+  <label class="q">推荐意见：在给定资料及权重下，应推荐</label>
+  <div data-radio="rec">
+    <label class="opt"><input type="radio" name="rec" value="a"><span>A，报价最低且交付最早。</span></label>
+    <label class="opt"><input type="radio" name="rec" value="b"><span>B，报价更低，费用得分占优，综合得分领先。</span></label>
+    <label class="opt"><input type="radio" name="rec" value="c" data-correct><span>C，综合得分高于 B；该结论以本例的给定条件与权重为前提，条件或权重改变需重新比较。</span></label>
+  </div>
+
+  <div class="acts"><button class="primary" onclick="CHK('b5b')">核对计算</button><button class="ghost" onclick="REF('r5b')">展开计算过程</button><span class="score" id="sc-b5b"></span></div>
+  <div class="fb" id="fb-b5b"></div>
+  <div class="ref" id="r5b">
+    <h4>计算过程</h4>
+    <div class="calc">可行方案中的最低报价 = 1600 元（方案 B）
+
+费用得分  B = 1600 ÷ 1600 × 100 = 100
+          C = 1600 ÷ 2000 × 100 = 80
+
+综合得分  S_B = 100×0.3 + 90×0.4 + 70×0.3 = 30 + 36 + 21   = 87
+          S_C =  80×0.3 + 98×0.4 + 95×0.3 = 24 + 39.2 + 28.5 = 91.7
+
+结论：在给定资料及权重下，推荐 C</div>
+    <p style="margin-top:10px">解释结论时必须说明三点：C 的推荐依据是<strong>本例的条件与综合评分</strong>；较高的历史评分不能保证每一次业务都没有异常；<strong>改变条件或权重后需要重新比较</strong>。</p>
+  </div>
+</div>
+
+<div class="card">
+  <h3>结果边界探查 <span class="tag">不计分 · 用于解释适用条件</span></h3>
+  <p>调整权重，观察推荐结论在什么条件下发生反转。这正是"解释结果适用范围"的训练。</p>
+  <div class="row">
+    <label>费用 <input type="number" id="wf" value="30" min="0" max="100" oninput="SENS()"> %</label>
+    <label>历史服务 <input type="number" id="ws" value="40" min="0" max="100" oninput="SENS()"> %</label>
+    <label>信息反馈 <input type="number" id="wr" value="30" min="0" max="100" oninput="SENS()"> %</label>
+    <button onclick="document.getElementById('wf').value=30;document.getElementById('ws').value=40;document.getElementById('wr').value=30;SENS()">复原</button>
+  </div>
+  <div class="calc" id="sens">—</div>
+</div>
+`});
+
+/* ---- 岗位与信息交接：选项池与正确映射 ---- */
+const POOL_R = [
+  ['R3','库存分配指令与出库任务'],['R6','各岗位核实结果与时间节点'],['R1','订单确认请求与异常告知'],
+  ['R5','交付批量、时限与承运约束'],['R2','客户原始订单及包装关系确认说明'],['R4','待检库存清单与检验要求']
+];
+const POOL_W = [
+  ['W4','按规定实施检验并办理库存状态变更'],['W1','确认原始订单内容与约定的包装关系'],['W5','确认承运方案并安排接货'],
+  ['W2','核对单位与包装关系，按流程修正导入错误'],['W6','区分事实与待核实事项，向客户反馈'],['W3','备货、复核、包装与出库交接']
+];
+const POOL_O = [
+  ['O5','承运接货记录与回单'],['O2','修正后的订单记录与修正留痕'],['O4','检验结论与状态变更记录'],
+  ['O6','客户沟通记录与下次反馈时间'],['O3','出库交接单'],['O1','客户确认记录或订单变更单']
+];
+const POSTS = [
+  ['客户或品牌业务人员','R1','W1','O1'],
+  ['订单处理岗位','R2','W2','O2'],
+  ['仓库管理与作业岗位','R3','W3','O3'],
+  ['质量检验岗位','R4','W4','O4'],
+  ['配送或承运管理岗位','R5','W5','O5'],
+  ['客户服务岗位','R6','W6','O6']
+];
+const SELOPT = (pool, id, ans) =>
+  '<select id="' + id + '" data-ans="' + ans + '"><option value="">— 请选择 —</option>' +
+  pool.map(o => '<option value="' + o[0] + '">' + o[1] + '</option>').join('') + '</select>';
+
+SECS.push({ id:'s6', 名:'岗位与信息交接', 短:'交接', html:`
+<div class="kicker">第六关 · 成果二：岗位与信息交接表</div>
+<h2 class="t">岗位职责与交接记录</h2>
+<p class="lead">为每个岗位指明：接收什么信息、完成什么工作、输出什么记录。只写"联系相关部门"属于需要改进的表现。</p>
+
+<div class="card" data-block="b6">
+  <h3>补全交接表 <span class="tag">18 项匹配</span></h3>
+  <div class="tbl-wrap"><table><thead><tr><th style="width:15%">岗位</th><th>接收什么信息</th><th>完成什么工作</th><th>输出什么记录</th></tr></thead><tbody>
+  ${POSTS.map((p,i) => '<tr><td><strong>' + p[0] + '</strong></td><td>' +
+      SELOPT(POOL_R,'p'+i+'r',p[1]) + '</td><td>' +
+      SELOPT(POOL_W,'p'+i+'w',p[2]) + '</td><td>' +
+      SELOPT(POOL_O,'p'+i+'o',p[3]) + '</td></tr>').join('')}
+  </tbody></table></div>
+  <div class="acts"><button class="primary" onclick="CHK('b6')">核对交接表</button><button class="ghost" onclick="REF('r6')">展开说明</button><span class="score" id="sc-b6"></span></div>
+  <div class="fb" id="fb-b6"></div>
+  <div class="ref" id="r6">
+    <h4>交接链条的读法</h4>
+    <p>把六行连起来读，就是一条完整的履约链：客户确认订单 → 订单岗修正记录 → 仓库执行并交接 → 质检岗解除待检状态 → 承运岗接货 → 客服岗反馈。<strong>每一个交接点都必须留下一份记录</strong>，记录的缺失正是 O03 中"无法确认"的直接原因。</p>
+    <p>评价标准：能指出处理岗位和交接记录为合格；能进一步安排清楚的核实、反馈与升级处理为较好。</p>
+  </div>
+</div>
+`});
+
+SECS.push({ id:'s7', 名:'客户反馈文本', 短:'反馈', 无评分:true, html:`
+<div class="kicker">第七关 · 成果四：客户反馈文本</div>
+<h2 class="t">针对 O03 撰写客户反馈</h2>
+<p class="lead">这是本训练器唯一的自由撰写任务。请先自己写完，再逐项自检，最后与参考示范对照。</p>
+
+<div class="card">
+  <h3>写作任务</h3>
+  <p>面向该客户，就"已发货，今晚送达"这一说法作出简短反馈。必须包含四项要素：</p>
+  <ol><li>已确认的事实</li><li>正在核实的事项</li><li>已安排的处理动作</li><li>下一次反馈时间</li></ol>
+  <textarea id="fb_text" placeholder="在此撰写你的反馈文本（建议 120—180 字）……"></textarea>
+  <p class="hint" id="fb_count">已输入 0 字</p>
+</div>
+
+<div class="card">
+  <h3>四要素自检 <span class="tag">逐项核对自己的文本</span></h3>
+  <div class="chk"><input type="checkbox" class="sc7"><span>写明了<strong>时间点</strong>（如"截至14:00"），使事实有时效边界。<span class="why">没有时间点的状态描述，在下一小时就会失效。</span></span></div>
+  <div class="chk"><input type="checkbox" class="sc7"><span>只把<strong>面单已生成</strong>列为已确认事实，没有把出库、接货写成既成事实。<span class="why">对应"区分事实、判断和待核实事项"。</span></span></div>
+  <div class="chk"><input type="checkbox" class="sc7"><span>明确说明<strong>尚不能确认今晚到达</strong>，未作无依据承诺。<span class="why">"没有依据就承诺发货或到达"是典型的不合格表达。</span></span></div>
+  <div class="chk"><input type="checkbox" class="sc7"><span>写明<strong>已安排哪些岗位</strong>去核实（仓库、承运管理），而非笼统的"相关部门"。<span class="why">责任落到岗位，客户才知道谁在处理。</span></span></div>
+  <div class="chk"><input type="checkbox" class="sc7"><span>给出了<strong>具体的下次反馈时间</strong>，且该时间是本岗位处理能力支持得了的。<span class="why">承诺的时间必须可执行，否则就是制造第二次失约。</span></span></div>
+  <div class="chk"><input type="checkbox" class="sc7"><span>通篇没有出现推卸责任、指责其他岗位或客户的表述。</span></div>
+  <div class="acts"><button class="primary" onclick="CHK7()">完成自检</button><button class="ghost" onclick="REF('r7')">展开参考示范</button><span class="score" id="sc-b7"></span></div>
+  <div class="fb" id="fb-b7"></div>
+  <div class="ref" id="r7">
+    <h4>参考示范（教学用）</h4>
+    <p style="background:var(--surface);padding:12px 14px;border-radius:7px;border:1px solid var(--line)">截至 14:00，我们已查到该订单的面单生成记录，正在核对仓库交接与承运方接货情况。目前尚不能确认今晚到达。我们已安排仓库和承运管理岗位核查，将在 15:00 前向您反馈核实进展及后续安排。</p>
+    <p style="margin-top:10px">这一文本是教学示范。其中<strong>下一次反馈时间应由实际处理能力支持</strong>——若仓库当班无法在一小时内完成核查，就不应写 15:00。</p>
+  </div>
+</div>
+
+<div class="card">
+  <h3>成果一：订单问题处理表（课堂填写）</h3>
+  <p class="hint">本表建议在纸面或文档中完成，此处仅提供结构与已核对的要素，便于你对齐口径。</p>
+  <div class="tbl-wrap"><table><thead><tr><th>订单</th><th>已确认事实</th><th>发现的问题</th><th>待核实信息</th><th>处理岗位</th><th>建议动作</th></tr></thead><tbody>
+  <tr><td>O01</td><td>原始订单 6 箱；可用 72 包</td><td>导入记录单位错位为 6 包</td><td>约定包装关系</td><td>客户业务 / 订单处理</td><td>修正订单后分配</td></tr>
+  <tr><td>O02</td><td>可用 12 瓶；需求 18 瓶</td><td>缺口 6 瓶；待检被误计入</td><td>检验进度、补货安排</td><td>质检 / 仓库 / 客服</td><td>核实后协商交付方案</td></tr>
+  <tr><td>O03</td><td>面单已生成</td><td>交接与接货记录缺失</td><td>出库交接、承运接货</td><td>仓库 / 承运管理 / 客服</td><td>核查并限时反馈</td></tr>
+  </tbody></table></div>
+</div>
+`});
+
+SECS.push({ id:'s8', 名:'不确定型决策', 短:'决策法', html:`
+<div class="kicker">第八关 · 课后练习（配送组织方式的选择）</div>
+<h2 class="t">五种不确定型决策方法</h2>
+<p class="lead">某企业拟为下一年度的配送业务选择一种组织方式。未来需求存在高、中、低三种状态，<strong>目前缺少可靠的概率估计</strong>——这正是使用不确定型决策方法的前提。</p>
+
+<div class="card">
+  <h3>净收益矩阵 <span class="tag">单位：万元 · 教学模拟数据</span></h3>
+  <div class="tbl-wrap"><table><thead><tr><th style="width:42%">方案</th>
+  ${DATA.决策.状态.map(s => '<th class="num">' + s + '</th>').join('')}</tr></thead><tbody>
+  ${DATA.决策.方案.map((m,i) => '<tr><td>' + m + '</td>' +
+      DATA.决策.收益[i].map((v,j) => '<td class="num"><input type="number" class="pay" data-i="' + i + '" data-j="' + j + '" value="' + v + '" oninput="DEC()"></td>').join('') + '</tr>').join('')}
+  </tbody></table></div>
+  <div class="row"><label>乐观系数 α ＝ <input type="number" id="alpha" value="0.7" step="0.05" min="0" max="1" oninput="DEC()"></label>
+    <span class="hint">修改矩阵或 α，下方的正确答案会同步更新。</span></div>
+</div>
+
+<div class="card" data-block="b8">
+  <h3>先独立判断：每种方法应选哪个方案？</h3>
+  <div class="tbl-wrap"><table><thead><tr><th style="width:30%">决策方法</th><th style="width:26%">你的选择</th><th>判断依据（自述）</th></tr></thead><tbody>
+  <tr><td>乐观法（大中取大）</td><td><select id="d1"><option value="">—</option><option>A</option><option>B</option><option>C</option></select></td><td><input type="text" id="d1r" placeholder="一句话说明"></td></tr>
+  <tr><td>悲观法（小中取大）</td><td><select id="d2"><option value="">—</option><option>A</option><option>B</option><option>C</option></select></td><td><input type="text" id="d2r" placeholder="一句话说明"></td></tr>
+  <tr><td>等可能性法</td><td><select id="d3"><option value="">—</option><option>A</option><option>B</option><option>C</option></select></td><td><input type="text" id="d3r" placeholder="一句话说明"></td></tr>
+  <tr><td>乐观系数法</td><td><select id="d4"><option value="">—</option><option>A</option><option>B</option><option>C</option></select></td><td><input type="text" id="d4r" placeholder="一句话说明"></td></tr>
+  <tr><td>最小最大后悔值法</td><td><select id="d5"><option value="">—</option><option>A</option><option>B</option><option>C</option></select></td><td><input type="text" id="d5r" placeholder="一句话说明"></td></tr>
+  </tbody></table></div>
+  <div class="acts"><button class="primary" onclick="CHK8()">核对五种方法</button><button class="ghost" onclick="REF('r8')">展开完整计算</button><span class="score" id="sc-b8"></span></div>
+  <div class="fb" id="fb-b8"></div>
+  <div class="ref" id="r8">
+    <h4>完整计算过程</h4>
+    <div class="calc" id="dec_work">—</div>
+    <p style="margin-top:10px"><strong>为什么不同方法会得到不同结果？</strong>因为每种方法内含一种不同的风险态度：乐观法只看最好情形，悲观法只看最坏情形，等可能性法假定三种状态机会均等，乐观系数法在两端之间加权，后悔值法关心的则是"事后发现选错"的代价。方法本身没有对错，关键在于<strong>是否说明了所采用的假设，以及结果适用的边界</strong>。</p>
+    <p>就配送组织而言：A 是固定承诺型资源，高需求时收益最大、低需求时损失最重；C 是完全弹性型资源，收益平缓但下行有限；B 介于两者之间，因而在"避免事后后悔"的口径下胜出。</p>
+  </div>
+</div>
+
+<div class="card">
+  <h3>概念与理解题 <span class="tag">口头作答 · 不计分</span></h3>
+  <ol>
+    <li>仓配一体化为什么需要内部与外部集成？</li>
+    <li>运营人员为什么需要了解现有设施设备的适用条件？</li>
+    <li>ERP 与 WMS 在本章业务中的主要作用分别是什么？</li>
+    <li>SCM 下有哪些配送组织方式？它们能否交叉存在？</li>
+    <li>为什么不同决策方法可能得到不同结果？</li>
+    <li>CRM 如何支持仓配异常处理与客户反馈？</li>
+  </ol>
+  <div class="note">成果五要求每位学生独立解释：本次任务中的一个关键判断，使用了本章哪项理论或方法？依据是什么？——请挑选上面任一题目，用不超过两分钟口头说明。</div>
+</div>
+`});
+
+SECS.push({ id:'s9', 名:'学习报告', 短:'报告', 无评分:true, html:`
+<div class="kicker">结果汇总</div>
+<h2 class="t">学习报告</h2>
+<p class="lead">按六项判断链条汇总你的作答情况。可直接打印或导出，作为课堂提交材料。</p>
+<div class="grid2" id="stats"></div>
+<div class="card" style="margin-top:18px">
+  <h3>分关成绩</h3>
+  <div id="rep"></div>
+  <div class="acts">
+    <button class="primary" onclick="window.print()">打印 / 存为 PDF</button>
+    <button onclick="EXPORT()">导出文本报告</button>
+    <button onclick="RESET()">清空全部作答</button>
+  </div>
+</div>
+<div class="card">
+  <h3>专业能力评价表 <span class="tag">教师评分依据</span></h3>
+  <div class="tbl-wrap"><table><thead><tr><th style="width:14%">维度</th><th>合格表现</th><th>较好表现</th><th>需要改进的典型表现</th></tr></thead><tbody>
+  <tr><td>理论理解</td><td>能说明 ERP、SCM、CRM 的业务作用</td><td>能将概念准确用于任务中的具体问题</td><td>只背定义，不能解释业务关系</td></tr>
+  <tr><td>数据判断</td><td>能核对商品、单位和库存状态</td><td>能指出字段口径、证据缺口及影响</td><td>将实物库存直接当成可用库存</td></tr>
+  <tr><td>方法应用</td><td>能正确筛选并计算方案</td><td>能解释权重、假设和结果边界</td><td>对不可行方案继续排名，或算对但解释错误</td></tr>
+  <tr><td>岗位协同</td><td>能指出处理岗位和交接记录</td><td>能安排清楚的核实、反馈与升级处理</td><td>只写"联系相关部门"</td></tr>
+  <tr><td>专业表达</td><td>能区分事实、判断和待核实事项</td><td>表达简洁、依据明确、承诺可执行</td><td>没有依据就承诺发货或到达</td></tr>
+  </tbody></table></div>
+  <p class="hint">教师评价应以学生的成果、计算和独立说明为依据；本训练器的使用记录用于了解学习过程，不单独作为成绩。</p>
+</div>
+`});
+
+/* =====================================================================
+   四、运行引擎
+   ===================================================================== */
+const BLOCK_NAME = {
+  b1:'理论辨析', b2:'准备性练习', b3:'可用库存核算',
+  b4a:'订单 O01 诊断', b4b:'订单 O02 诊断', b4c:'订单 O03 诊断',
+  b5a:'方案筛选', b5b:'加权比较', b6:'岗位交接表',
+  b7:'反馈文本自检', b8:'不确定型决策'
+};
+const KEY = 'wms-trainer-v1';
+let ST = { ans:{}, score:{} };
+
+/* ---- 渲染 ---- */
+function RENDER(){
+  document.getElementById('nav').innerHTML = SECS.map((s,i) =>
+    '<a id="nav-' + s.id + '" onclick="GO(\'' + s.id + '\')"><span class="idx">' +
+    (i === 0 ? '·' : i) + '</span><span>' + s.名 + '</span><span class="done" id="dn-' + s.id + '"></span></a>').join('');
+  document.getElementById('main').innerHTML =
+    '<div class="top"><span class="sp"></span>' +
+    '<button class="topbtn" onclick="THEME()">切换明暗</button>' +
+    '<button class="topbtn" onclick="ALLREF()" id="tbtn">教师模式：全部答案</button>' +
+    '<button class="topbtn" onclick="GO(\'s9\')">查看报告</button></div>' +
+    SECS.map(s => '<section class="sec" id="' + s.id + '">' + s.html + '</section>').join('');
+  LOAD();
+  document.querySelectorAll('#main input,#main select,#main textarea').forEach(el => {
+    el.addEventListener('change', SAVE);
+    if (el.type === 'text' || el.tagName === 'TEXTAREA') el.addEventListener('input', SAVE);
+  });
+  const ta = document.getElementById('fb_text');
+  if (ta) ta.addEventListener('input', () => {
+    document.getElementById('fb_count').textContent = '已输入 ' + ta.value.replace(/\s/g,'').length + ' 字';
+  });
+  GO(location.hash.replace('#','') || 's0');
+  DEC(); SENS(); BADGES();
+}
+function GO(id){
+  if (!SECS.some(s => s.id === id)) id = 's0';
+  document.querySelectorAll('.sec').forEach(s => s.classList.toggle('on', s.id === id));
+  document.querySelectorAll('.nav a').forEach(a => a.classList.toggle('on', a.id === 'nav-' + id));
+  history.replaceState(null, '', '#' + id);
+  window.scrollTo({ top:0, behavior:'smooth' });
+  if (id === 's9') REPORT();
+}
+function THEME(){
+  const cur = document.documentElement.getAttribute('data-theme');
+  const next = cur === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  try { localStorage.setItem(KEY + '-theme', next); } catch(e){}
+}
+function REF(id){
+  const el = document.getElementById(id);
+  el.classList.toggle('show');
+  if (el.classList.contains('show')) el.scrollIntoView({ behavior:'smooth', block:'nearest' });
+}
+function ALLREF(){
+  const on = document.querySelectorAll('.ref.show').length < document.querySelectorAll('.ref').length;
+  document.querySelectorAll('.ref').forEach(r => r.classList.toggle('show', on));
+  document.getElementById('tbtn').textContent = on ? '教师模式：收起答案' : '教师模式：全部答案';
+}
+
+/* ---- 判分 ---- */
+function mark(el, ok){ el.classList.remove('right','wrong'); el.classList.add(ok ? 'right' : 'wrong'); }
+function CHK(b){
+  const el = document.querySelector('[data-block="' + b + '"]');
+  let total = 0, right = 0; const msgs = [];
+
+  el.querySelectorAll('input[data-ans],select[data-ans]').forEach(x => {
+    total++;
+    const exp = x.getAttribute('data-ans');
+    let ok;
+    if (x.type === 'number'){
+      const tol = parseFloat(x.getAttribute('data-tol') || '0.001');
+      const v = parseFloat(x.value);
+      ok = !isNaN(v) && Math.abs(v - parseFloat(exp)) <= tol;
+      if (!ok && TRAPS[x.id] && TRAPS[x.id][x.value]) msgs.push(TRAPS[x.id][x.value]);
+    } else {
+      ok = x.value !== '' && x.value === exp;
+    }
+    mark(x, ok); if (ok) right++;
+  });
+
+  el.querySelectorAll('[data-radio]').forEach(g => {
+    total++;
+    let ok = false;
+    g.querySelectorAll('.opt').forEach(o => o.classList.remove('right','wrong','picked'));
+    g.querySelectorAll('input[type=radio]').forEach(r => {
+      const isRight = r.hasAttribute('data-correct');
+      if (r.checked){ ok = isRight; r.closest('.opt').classList.add(isRight ? 'right' : 'wrong'); }
+      else if (isRight){ r.closest('.opt').classList.add('right'); }
+    });
+    if (ok) right++;
+  });
+
+  el.querySelectorAll('[data-multi]').forEach(g => {
+    total++;
+    let miss = 0, extra = 0;
+    g.querySelectorAll('input[type=checkbox]').forEach(c => {
+      const should = c.getAttribute('data-correct') === '1';
+      const o = c.closest('.opt'); o.classList.remove('right','wrong','picked');
+      if (should && !c.checked){ miss++; o.classList.add('right'); }
+      else if (!should && c.checked){ extra++; o.classList.add('wrong'); }
+      else if (should && c.checked){ o.classList.add('right'); }
+    });
+    if (miss === 0 && extra === 0) right++;
+    else msgs.push('多选题：漏选 ' + miss + ' 项，误选 ' + extra + ' 项（漏选说明判断不完整，误选说明口径过宽）。');
+  });
+
+  SHOW(b, right, total, msgs);
+}
+function SHOW(b, right, total, msgs){
+  ST.score[b] = { r:right, t:total }; SAVE(); BADGES();
+  const pct = total ? right / total : 0;
+  const fb = document.getElementById('fb-' + b);
+  const cls = pct === 1 ? 'ok' : (pct >= 0.6 ? 'mid' : 'no');
+  const head = pct === 1 ? '全部正确。可以展开讲解，核对你的理由与参考口径是否一致。'
+             : (pct >= 0.6 ? '方向基本正确，但有判断没有站稳。' : '请回到判断链条重新定位：单位是否统一？库存状态是否区分？事实与推断是否分开？');
+  fb.className = 'fb show ' + cls;
+  fb.innerHTML = '<b>' + right + ' / ' + total + '　' + head + '</b>' +
+    (msgs.length ? '<ol>' + [...new Set(msgs)].filter(Boolean).map(m => '<li>' + m + '</li>').join('') + '</ol>' : '');
+  const sc = document.getElementById('sc-' + b);
+  if (sc) sc.textContent = '本关得分 ' + right + '/' + total;
+}
+function CHK7(){
+  const cs = [...document.querySelectorAll('.sc7')];
+  const n = cs.filter(c => c.checked).length;
+  const t = cs.length;
+  const txt = (document.getElementById('fb_text').value || '').replace(/\s/g,'');
+  const msgs = [];
+  if (txt.length < 60) msgs.push('反馈文本尚不足 60 字，四项要素很难写全。请先完成撰写再自检。');
+  if (txt && !/\d/.test(txt)) msgs.push('文本中没有出现任何时间或数字——缺少时间点的状态描述无法核验。');
+  if (/一定|保证|肯定|必然/.test(txt)) msgs.push('文本中出现了"一定/保证/肯定"一类措辞，请核对该承诺是否有证据支撑。');
+  SHOW('b7', n, t, msgs);
+}
+
+/* ---- 权重敏感性 ---- */
+function SENS(){
+  const box = document.getElementById('sens'); if (!box) return;
+  const wf = +document.getElementById('wf').value, ws = +document.getElementById('ws').value, wr = +document.getElementById('wr').value;
+  const sum = wf + ws + wr;
+  const B = DATA.方案[1], C = DATA.方案[2];
+  const low = Math.min(B.报价, C.报价);
+  const fB = low / B.报价 * 100, fC = low / C.报价 * 100;
+  const sB = (fB*wf + B.服务*ws + B.反馈*wr) / 100;
+  const sC = (fC*wf + C.服务*ws + C.反馈*wr) / 100;
+  const win = Math.abs(sB - sC) < 1e-9 ? '两方案并列' : (sB > sC ? '推荐 B：共同配送' : '推荐 C：第三方配送');
+  box.textContent =
+    'S_B = ' + fB.toFixed(0) + '×' + (wf/100).toFixed(2) + ' + ' + B.服务 + '×' + (ws/100).toFixed(2) + ' + ' + B.反馈 + '×' + (wr/100).toFixed(2) + ' = ' + (sB).toFixed(2) + '\n' +
+    'S_C = ' + fC.toFixed(0) + '×' + (wf/100).toFixed(2) + ' + ' + C.服务 + '×' + (ws/100).toFixed(2) + ' + ' + C.反馈 + '×' + (wr/100).toFixed(2) + ' = ' + (sC).toFixed(2) + '\n' +
+    '结论：' + win + (sum !== 100 ? '\n⚠ 三项权重之和为 ' + sum + '%，不等于 100%，此时得分不可与标准口径直接比较。' : '');
+}
+
+/* ---- 不确定型决策 ---- */
+function DEC(){
+  const box = document.getElementById('dec_work'); if (!box) return null;
+  const M = DATA.决策.收益.map(r => r.slice());
+  document.querySelectorAll('.pay').forEach(p => { M[+p.dataset.i][+p.dataset.j] = +p.value; });
+  const a = Math.max(0, Math.min(1, +document.getElementById('alpha').value));
+  const L = ['A','B','C'];
+  const mx = M.map(r => Math.max(...r)), mn = M.map(r => Math.min(...r));
+  const av = M.map(r => r.reduce((s,v) => s+v, 0) / r.length);
+  const hw = M.map((r,i) => a*mx[i] + (1-a)*mn[i]);
+  const colMax = M[0].map((_,j) => Math.max(...M.map(r => r[j])));
+  const reg = M.map(r => r.map((v,j) => colMax[j] - v));
+  const mreg = reg.map(r => Math.max(...r));
+  const pick = arr => L[arr.indexOf(Math.max(...arr))];
+  const res = { d1:pick(mx), d2:pick(mn), d3:pick(av), d4:pick(hw), d5:L[mreg.indexOf(Math.min(...mreg))] };
+  const f = n => (Math.round(n*100)/100).toString();
+  box.textContent =
+    '各方案最大值：' + mx.map((v,i) => L[i]+'='+f(v)).join('、') + '  →  乐观法选 ' + res.d1 + '\n' +
+    '各方案最小值：' + mn.map((v,i) => L[i]+'='+f(v)).join('、') + '  →  悲观法选 ' + res.d2 + '\n' +
+    '各方案平均值：' + av.map((v,i) => L[i]+'='+f(v)).join('、') + '  →  等可能性法选 ' + res.d3 + '\n' +
+    'α=' + a + ' 时 CV=α·max+(1−α)·min：' + hw.map((v,i) => L[i]+'='+f(v)).join('、') + '  →  乐观系数法选 ' + res.d4 + '\n' +
+    '各状态最高收益：' + colMax.map(f).join('、') + '\n' +
+    '后悔值矩阵：\n' + reg.map((r,i) => '  ' + L[i] + '  ' + r.map(v => String(f(v)).padStart(5)).join('  ')).join('\n') + '\n' +
+    '各方案最大后悔值：' + mreg.map((v,i) => L[i]+'='+f(v)).join('、') + '  →  最小最大后悔值法选 ' + res.d5;
+  return res;
+}
+function CHK8(){
+  const res = DEC(); let right = 0; const msgs = [];
+  const label = { d1:'乐观法', d2:'悲观法', d3:'等可能性法', d4:'乐观系数法', d5:'最小最大后悔值法' };
+  ['d1','d2','d3','d4','d5'].forEach(k => {
+    const el = document.getElementById(k);
+    const ok = el.value === res[k];
+    mark(el, ok); if (ok) right++;
+    else if (el.value) msgs.push(label[k] + '：你选了 ' + el.value + '，按当前矩阵应为 ' + res[k] + '。');
+    else msgs.push(label[k] + ' 尚未作答。');
+  });
+  if (right === 5) msgs.push('五种方法得到三个不同结论，这正是本题要说明的：方法内含风险态度，必须说明假设与适用边界。');
+  SHOW('b8', right, 5, msgs);
+}
+
+/* ---- 存取与报告 ---- */
+function SAVE(){
+  const a = {};
+  document.querySelectorAll('#main input,#main select,#main textarea').forEach(el => {
+    if (el.type === 'radio'){ if (el.checked) a['r:' + el.name] = el.value; }
+    else if (el.type === 'checkbox'){ if (el.id) a['c:' + el.id] = el.checked; else a['c:' + CBKEY(el)] = el.checked; }
+    else if (el.id) a[el.id] = el.value;
+  });
+  ST.ans = a;
+  try { localStorage.setItem(KEY, JSON.stringify(ST)); } catch(e){}
+}
+function CBKEY(el){
+  const g = el.closest('[data-multi]');
+  const gs = g ? g.getAttribute('data-multi') : 'x';
+  return gs + '-' + [...(g ? g.querySelectorAll('input[type=checkbox]') : [])].indexOf(el);
+}
+function LOAD(){
+  try { const raw = localStorage.getItem(KEY); if (raw) ST = JSON.parse(raw); } catch(e){ return; }
+  if (!ST.ans) ST = { ans:{}, score:{} };
+  document.querySelectorAll('#main input,#main select,#main textarea').forEach(el => {
+    if (el.type === 'radio'){ if (ST.ans['r:' + el.name] === el.value) el.checked = true; }
+    else if (el.type === 'checkbox'){ const k = 'c:' + (el.id || CBKEY(el)); if (k in ST.ans) el.checked = ST.ans[k]; }
+    else if (el.id && el.id in ST.ans && ST.ans[el.id] !== '') el.value = ST.ans[el.id];
+  });
+  Object.keys(ST.score || {}).forEach(b => {
+    const sc = document.getElementById('sc-' + b);
+    if (sc) sc.textContent = '上次得分 ' + ST.score[b].r + '/' + ST.score[b].t;
+  });
+}
+function BADGES(){
+  const map = {};
+  document.querySelectorAll('[data-block]').forEach(el => {
+    map[el.getAttribute('data-block')] = el.closest('.sec').id;
+  });
+  const agg = {};
+  Object.keys(ST.score || {}).forEach(b => {
+    const s = map[b]; if (!s) return;
+    agg[s] = agg[s] || { r:0, t:0 };
+    agg[s].r += ST.score[b].r; agg[s].t += ST.score[b].t;
+  });
+  SECS.forEach(s => {
+    const el = document.getElementById('dn-' + s.id); if (!el) return;
+    el.textContent = agg[s.id] ? (agg[s.id].r === agg[s.id].t ? '✓' : agg[s.id].r + '/' + agg[s.id].t) : '';
+  });
+}
+function REPORT(){
+  const ks = Object.keys(BLOCK_NAME).filter(b => ST.score && ST.score[b]);
+  let r = 0, t = 0;
+  ks.forEach(b => { r += ST.score[b].r; t += ST.score[b].t; });
+  document.getElementById('stats').innerHTML =
+    '<div class="stat"><div class="n">' + ks.length + '/' + Object.keys(BLOCK_NAME).length + '</div><div class="l">已完成的判分环节</div></div>' +
+    '<div class="stat"><div class="n">' + r + '/' + (t || 0) + '</div><div class="l">累计正确项</div></div>' +
+    '<div class="stat"><div class="n">' + (t ? Math.round(r/t*100) : 0) + '%</div><div class="l">正确率</div></div>';
+  document.getElementById('rep').innerHTML = Object.keys(BLOCK_NAME).map(b => {
+    const s = ST.score && ST.score[b];
+    const p = s ? Math.round(s.r/s.t*100) : 0;
+    return '<div style="margin-bottom:11px"><div style="display:flex;font-size:13.5px"><span>' + BLOCK_NAME[b] +
+      '</span><span style="margin-left:auto;font-family:var(--mono);color:var(--ink-2)">' +
+      (s ? s.r + '/' + s.t : '未作答') + '</span></div><div class="bar"><i style="width:' + p + '%"></i></div></div>';
+  }).join('');
+}
+function EXPORT(){
+  let s = '仓配运营训练器 · 学习报告\n生成时间：' + new Date().toLocaleString('zh-CN') + '\n\n';
+  Object.keys(BLOCK_NAME).forEach(b => {
+    const x = ST.score && ST.score[b];
+    s += BLOCK_NAME[b] + '：' + (x ? x.r + '/' + x.t : '未作答') + '\n';
+  });
+  const ta = document.getElementById('fb_text');
+  s += '\n【成果四 · 客户反馈文本】\n' + ((ta && ta.value) || '（未撰写）') + '\n';
+  s += '\n【方案筛选理由】\n';
+  ['A','B','C'].forEach(k => {
+    const sel = document.getElementById('f_' + k), rr = document.getElementById('f_' + k + '_r');
+    s += k + '：' + ((sel && sel.value) || '—') + '　理由：' + ((rr && rr.value) || '—') + '\n';
+  });
+  s += '\n【决策方法判断依据】\n';
+  [['d1','乐观法'],['d2','悲观法'],['d3','等可能性法'],['d4','乐观系数法'],['d5','最小最大后悔值法']].forEach(([k,n]) => {
+    const sel = document.getElementById(k), rr = document.getElementById(k + 'r');
+    s += n + '：' + ((sel && sel.value) || '—') + '　依据：' + ((rr && rr.value) || '—') + '\n';
+  });
+  const blob = new Blob([s], { type:'text/plain;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = '仓配训练器-学习报告.txt';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+function RESET(){
+  if (!confirm('将清空本机上保存的全部作答与得分，确定继续？')) return;
+  try { localStorage.removeItem(KEY); } catch(e){}
+  ST = { ans:{}, score:{} };
+  location.reload();
+}
+try { const th = localStorage.getItem(KEY + '-theme'); if (th) document.documentElement.setAttribute('data-theme', th); } catch(e){}
+RENDER();
+</script>
+</body>
+</html>
